@@ -2,9 +2,7 @@
 # Heketi Documentation
 
 Heketi provides a RESTful management interface which can be used to manage
-the life cycle of GlusterFS volumes. With Heketi, cloud services like
-OpenStack Manila, Kubernetes, and OpenShift can dynamically provision GlusterFS
-volumes.
+the life cycle of GlusterFS volumes on standalone storage clusters.
 
 ## Topics
 

@@ -1,0 +1,67 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  release:
+    name: Build, scan and publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+
+      - name: Build linux binaries
+        run: |
+          mkdir -p dist
+          for arch in amd64 arm64; do
+            CGO_ENABLED=0 GOOS=linux GOARCH=$arch \
+              go build -trimpath \
+              -ldflags "-X main.HEKETI_VERSION=${GITHUB_REF_NAME}" \
+              -o dist/heketi-linux-$arch .
+            CGO_ENABLED=0 GOOS=linux GOARCH=$arch \
+              go build -trimpath \
+              -o dist/heketi-cli-linux-$arch ./client/cli/go
+          done
+          (cd dist && sha256sum * > SHA256SUMS)
+
+      - name: Scan binaries with trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scan-ref: dist
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+
+      - name: Build container image
+        run: |
+          docker build \
+            -t ghcr.io/${{ github.repository_owner }}/heketi:${GITHUB_REF_NAME} \
+            -f extras/docker/fromsource/Dockerfile .
+
+      - name: Scan image with trivy
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ghcr.io/${{ github.repository_owner }}/heketi:${{ github.ref_name }}
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+
+      - name: Push image to GHCR
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | \
+            docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          docker push ghcr.io/${{ github.repository_owner }}/heketi:${{ github.ref_name }}
+
+      - name: Create GitHub release with binaries
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

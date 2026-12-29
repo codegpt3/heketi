@@ -1,0 +1,13 @@
+[Unit]
+Description=Heketi database backup (stop, export, start)
+Documentation=file:/usr/share/doc/heketi/backup.md
+After=heketi.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c '\
+  systemctl stop heketi && \
+  install -d /var/lib/heketi/backup && \
+  /usr/bin/heketi db export --dbfile /var/lib/heketi/heketi.db --jsonfile /var/lib/heketi/backup/heketi-$(date +%%F).json && \
+  systemctl start heketi && \
+  ls -1t /var/lib/heketi/backup/heketi-*.json | tail -n +8 | xargs -r rm -f'
