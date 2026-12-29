@@ -274,7 +274,7 @@ func (n *NodeEntry) Delete(tx *bolt.Tx) error {
 
 	// Check if the nodes still has drives
 	if !n.IsDeleteOk() {
-		logger.Warning(n.ConflictString())
+		logger.Warning("%s", n.ConflictString())
 		return ErrConflict
 	}
 

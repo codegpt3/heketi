@@ -18,7 +18,6 @@ The config file has information required to run the Heketi server.  The config f
     * executor: _string_, Determines the type of command executor to use.  Environment variable HEKETI_EXECUTOR can also be used to customize executor type.  Possible values are:
         * **mock**: Does not send any commands out to servers. Can be used for development and tests
         * **ssh**: Sends commands to real systems over ssh
-        * **kubernetes**: Communicate with GlusterFS containers over Kubernetes exec
     * db: _string_, Location of Heketi database.  Environment variable HEKETI_DB_PATH can also be used to customize database location.
     * sshexec: _map_, SSH configuration
         * keyfile: _string_, File with private ssh key
@@ -27,17 +26,6 @@ The config file has information required to run the Heketi server.  The config f
         * fstab: _string_, Fstab file where to store mount points
         * backup_lvm_metadata: _bool_, Create archives of the LVM metadata when running vgcreate/lvcreate
         * sudo: _bool_, set to true when SSHing as a non root user
-	* debug_umount_failures: _bool_, Enable to capture more details in case brick unmounting fails. Can be overridden by the HEKETI_DEBUG_UMOUNT_FAILURES environment variable.
-	* lvm_wrapper: _string_, Use a wrapper for calling LVM related operations. Can be overridden by the HEKETI_LVM_WRAPPER environment variable.
-    * kubexec: _map_, Kubernetes configuration
-        * host: _string_, Kubernetes API host.  Example `https://myhost:8443`.  Can also be use using environment variable HEKETI_KUBE_APIHOST
-        * cert: _string_, Certificate file to for HTTPS connection. Can also be use using environment variable HEKETI_KUBE_CERTFILE
-        * insecure: _bool_, Insecure HTTPS access, only use during testing. Can also be use using environment variable HEKETI_KUBE_INSECURE to _y_.
-        * user: _string_, OpenShift/Kubernetes user to access Kubernetes API server. Can also be use using environment variable HEKETI_KUBE_USER.
-        * password: _string_, Password for _user_. Can also be use using environment variable HEKETI_KUBE_PASSWORD.
-        * namespace: _string_, Kubernetes namespace or OpenShift project where GlusterFS containers/Pods are running. Can also be use using environment variable HEKETI_KUBE_NAMESPACE.
-        * fstab: _string_, Fstab file where to store mount points
-        * backup_lvm_metadata: _bool_, Create archives of the LVM metadata when running vgcreate/lvcreate
 	* debug_umount_failures: _bool_, Enable to capture more details in case brick unmounting fails. Can be overridden by the HEKETI_DEBUG_UMOUNT_FAILURES environment variable.
 	* lvm_wrapper: _string_, Use a wrapper for calling LVM related operations. Can be overridden by the HEKETI_LVM_WRAPPER environment variable.
 

@@ -125,7 +125,7 @@ func (d *DeviceEntry) CheckDelete() error {
 	// Ideally, if the device is in failed state it should have no bricks
 	// This is just for bricks with empty paths
 	if d.HasBricks() {
-		logger.LogError(d.ConflictString())
+		logger.LogError("%s", d.ConflictString())
 		return ErrConflict
 	}
 

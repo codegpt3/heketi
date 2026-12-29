@@ -18,7 +18,6 @@ import (
 	"text/template"
 
 	"github.com/heketi/heketi/v10/pkg/glusterfs/api"
-	"github.com/heketi/heketi/v10/pkg/kubernetes"
 	"github.com/spf13/cobra"
 )
 
@@ -34,9 +33,6 @@ var (
 	clusters             string
 	expandSize           int
 	id                   string
-	kubePvFile           string
-	kubePvEndpoint       string
-	kubePv               bool
 	glusterVolumeOptions string
 )
 
@@ -47,8 +43,6 @@ func init() {
 	volumeCommand.AddCommand(volumeExpandCommand)
 	volumeCommand.AddCommand(volumeInfoCommand)
 	volumeCommand.AddCommand(volumeListCommand)
-	volumeCommand.AddCommand(volumeEndpointCommand)
-	volumeEndpointCommand.AddCommand(volumeEndpointPatchCommand)
 
 	volumeCreateCommand.Flags().IntVar(&size, "size", 0,
 		"\n\tSize of volume in GiB")
@@ -81,14 +75,6 @@ func init() {
 	volumeCreateCommand.Flags().StringVar(&glusterVolumeOptions, "gluster-volume-options", "",
 		"\n\tOptional: Comma separated list of volume options which can be set on the volume."+
 			"\n\tIf omitted, Heketi will set no volume option for the volume.")
-	volumeCreateCommand.Flags().BoolVar(&kubePv, "persistent-volume", false,
-		"\n\tOptional: Output to standard out a persistent volume JSON file for OpenShift or"+
-			"\n\tKubernetes with the name provided.")
-	volumeCreateCommand.Flags().StringVar(&kubePvFile, "persistent-volume-file", "",
-		"\n\tOptional: Create a persistent volume JSON file for OpenShift or"+
-			"\n\tKubernetes with the name provided.")
-	volumeCreateCommand.Flags().StringVar(&kubePvEndpoint, "persistent-volume-endpoint", "",
-		"\n\tOptional: Endpoint name for the persistent volume")
 	volumeExpandCommand.Flags().IntVar(&expandSize, "expand-size", 0,
 		"\n\tAmount in GiB to add to the volume")
 	volumeExpandCommand.Flags().StringVar(&id, "volume", "",
@@ -98,9 +84,6 @@ func init() {
 	volumeExpandCommand.SilenceUsage = true
 	volumeInfoCommand.SilenceUsage = true
 	volumeListCommand.SilenceUsage = true
-	volumeEndpointCommand.SilenceUsage = true
-	volumeEndpointPatchCommand.SilenceUsage = true
-
 	volumeCommand.AddCommand(volumeCloneCommand)
 	volumeCloneCommand.Flags().StringVar(&volname, "name", "",
 		"\n\tOptional: Name of the newly cloned volume.")
@@ -146,12 +129,6 @@ var volumeCreateCommand = &cobra.Command{
 			return errors.New("Missing volume size")
 		}
 
-		if kubePv && kubePvEndpoint == "" {
-			fmt.Fprintf(stderr, "--persistent-volume-endpoint must be provided "+
-				"when using --persistent-volume\n")
-			return fmt.Errorf("Missing endpoint")
-		}
-
 		// Create request blob
 		req := &api.VolumeCreateRequest{}
 		req.Size = size
@@ -195,41 +172,14 @@ var volumeCreateCommand = &cobra.Command{
 			return err
 		}
 
-		// Check if we need to print out a PV
-		if kubePvFile != "" || kubePv {
-
-			// Create PV
-			pv := kubernetes.VolumeToPv(volume, "", kubePvEndpoint)
-
-			// Convert to JSON
-			data, err := json.MarshalIndent(pv, "", "  ")
+		if options.Json {
+			data, err := json.Marshal(volume)
 			if err != nil {
 				return err
 			}
-
-			if kubePv {
-				fmt.Fprintln(stdout, string(data))
-			} else {
-
-				f, err := os.Create(kubePvFile)
-				if err != nil {
-					fmt.Fprintf(stderr, "Unable to write to file %v\n", kubePvFile)
-					return err
-				}
-				f.Write(data)
-				f.Close()
-			}
-
+			fmt.Fprintf(stdout, "%s", data)
 		} else {
-			if options.Json {
-				data, err := json.Marshal(volume)
-				if err != nil {
-					return err
-				}
-				fmt.Fprintf(stdout, string(data))
-			} else {
-				printVolumeInfo(volume)
-			}
+			printVolumeInfo(volume)
 		}
 
 		return nil
@@ -314,7 +264,7 @@ var volumeExpandCommand = &cobra.Command{
 			if err != nil {
 				return err
 			}
-			fmt.Fprintf(stdout, string(data))
+			fmt.Fprintf(stdout, "%s", data)
 		} else {
 			printVolumeInfo(volume)
 		}
@@ -353,7 +303,7 @@ var volumeInfoCommand = &cobra.Command{
 			if err != nil {
 				return err
 			}
-			fmt.Fprintf(stdout, string(data))
+			fmt.Fprintf(stdout, "%s", data)
 		} else {
 			printVolumeInfo(info)
 		}
@@ -432,7 +382,7 @@ var volumeListCommand = &cobra.Command{
 			if err != nil {
 				return err
 			}
-			fmt.Fprintf(stdout, string(data))
+			fmt.Fprintf(stdout, "%s", data)
 		} else {
 			for _, id := range list.Volumes {
 				volume, err := heketi.VolumeInfo(id)
@@ -493,53 +443,10 @@ var volumeCloneCommand = &cobra.Command{
 			if err != nil {
 				return err
 			}
-			fmt.Fprintf(stdout, string(data))
+			fmt.Fprintf(stdout, "%s", data)
 		} else {
 			printVolumeInfo(volume)
 		}
 		return nil
-	},
-}
-
-var volumeEndpointCommand = &cobra.Command{
-	Use:   "endpoint",
-	Short: "utilities for working on volume endpoint",
-	Long:  "utilities for working on volume endpoint",
-}
-
-var volumeEndpointPatchCommand = &cobra.Command{
-	Use:     "patch",
-	Short:   "output a patch for endpoint update",
-	Long:    "output a patch for endpoint update",
-	Example: "  $ heketi-cli volume endpoint patch 886a86a868711bef83001",
-	RunE: func(cmd *cobra.Command, args []string) error {
-		s := cmd.Flags().Args()
-
-		//ensure proper number of args
-		if len(s) < 1 {
-			return errors.New("Volume id missing")
-		}
-
-		//set volumeId
-		volumeId := cmd.Flags().Arg(0)
-
-		// Create a client
-		heketi, err := newHeketiClient()
-		if err != nil {
-			return err
-		}
-
-		info, err := heketi.VolumeInfo(volumeId)
-		if err != nil {
-			return err
-		}
-		ep := createHeketiStorageEndpoints(info)
-		ss, err := json.Marshal(ep.Subsets)
-		if err != nil {
-			return err
-		}
-		fmt.Fprintf(stdout, "{\"subsets\": %v}", string(ss))
-
-		return err
 	},
 }

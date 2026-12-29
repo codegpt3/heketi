@@ -234,7 +234,7 @@ var deviceInfoCommand = &cobra.Command{
 			if err != nil {
 				return err
 			}
-			fmt.Fprintf(stdout, string(data))
+			fmt.Fprintf(stdout, "%s", data)
 		} else {
 			fmt.Fprintf(stdout, "Device Id: %v\n"+
 				"State: %v\n"+

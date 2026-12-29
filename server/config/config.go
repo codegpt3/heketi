@@ -20,15 +20,14 @@ import (
 )
 
 type Config struct {
-	Port                 string                   `json:"port"`
-	AuthEnabled          bool                     `json:"use_auth"` // deprecated
-	JwtConfig            middleware.JwtAuthConfig `json:"jwt"`
-	BackupDbToKubeSecret bool                     `json:"backup_db_to_kube_secret"`
-	EnableTls            bool                     `json:"enable_tls"`
-	CertFile             string                   `json:"cert_file"`
-	KeyFile              string                   `json:"key_file"`
-	Profiling            bool                     `json:"profiling"`
-	DefaultState         string                   `json:"default_state"`
+	Port         string                   `json:"port"`
+	AuthEnabled  bool                     `json:"use_auth"` // deprecated
+	JwtConfig    middleware.JwtAuthConfig `json:"jwt"`
+	EnableTls    bool                     `json:"enable_tls"`
+	CertFile     string                   `json:"cert_file"`
+	KeyFile      string                   `json:"key_file"`
+	Profiling    bool                     `json:"profiling"`
+	DefaultState string                   `json:"default_state"`
 
 	// pull in the config sub-object for glusterfs app
 	GlusterFS *glusterfs.GlusterFSConfig `json:"glusterfs"`

@@ -302,7 +302,7 @@ var topologyInfoCommand = &cobra.Command{
 			if err != nil {
 				return err
 			}
-			fmt.Fprintf(stdout, string(data))
+			fmt.Fprintf(stdout, "%s", data)
 		} else {
 			ts := topologyTemplate
 			if customTemplate != "" {

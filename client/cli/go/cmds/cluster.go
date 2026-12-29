@@ -105,7 +105,7 @@ var clusterCreateCommand = &cobra.Command{
 			if err != nil {
 				return err
 			}
-			fmt.Fprintf(stdout, string(data))
+			fmt.Fprintf(stdout, "%s", data)
 		} else {
 			fmt.Fprintf(stdout, "Cluster id: %v\n", cluster.Id)
 		}
@@ -238,7 +238,7 @@ var clusterInfoCommand = &cobra.Command{
 			if err != nil {
 				return err
 			}
-			fmt.Fprintf(stdout, string(data))
+			fmt.Fprintf(stdout, "%s", data)
 		} else {
 			fmt.Fprintf(stdout, "Cluster id: %v\n", info.Id)
 			fmt.Fprintf(stdout, "Nodes:\n%v", strings.Join(info.Nodes, "\n"))
@@ -274,7 +274,7 @@ var clusterListCommand = &cobra.Command{
 			if err != nil {
 				return err
 			}
-			fmt.Fprintf(stdout, string(data))
+			fmt.Fprintf(stdout, "%s", data)
 		} else {
 			fmt.Fprintf(stdout, "Clusters:\n")
 			for _, clusterid := range list.Clusters {

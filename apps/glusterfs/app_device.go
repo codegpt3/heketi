@@ -35,7 +35,7 @@ func (a *App) DeviceAdd(w http.ResponseWriter, r *http.Request) {
 	err = msg.Validate()
 	if err != nil {
 		http.Error(w, "validation failed: "+err.Error(), http.StatusBadRequest)
-		logger.LogError("validation failed: " + err.Error())
+		logger.LogError("validation failed: %v", err)
 		return
 	}
 
@@ -308,7 +308,7 @@ func (a *App) DeviceSetState(w http.ResponseWriter, r *http.Request) {
 	err = msg.Validate()
 	if err != nil {
 		http.Error(w, "validation failed: "+err.Error(), http.StatusBadRequest)
-		logger.LogError("validation failed: " + err.Error())
+		logger.LogError("validation failed: %v", err)
 		return
 	}
 
@@ -471,7 +471,7 @@ func (a *App) DeviceSetTags(w http.ResponseWriter, r *http.Request) {
 	err = msg.Validate()
 	if err != nil {
 		http.Error(w, "validation failed: "+err.Error(), http.StatusBadRequest)
-		logger.LogError("validation failed: " + err.Error())
+		logger.LogError("validation failed: %v", err)
 		return
 	}
 
@@ -561,7 +561,7 @@ func (a *App) BrickEvict(w http.ResponseWriter, r *http.Request) {
 	err := opts.Validate()
 	if err != nil {
 		http.Error(w, "validation failed: "+err.Error(), http.StatusBadRequest)
-		logger.LogError("validation failed: " + err.Error())
+		logger.LogError("validation failed: %v", err)
 		return
 	}
 

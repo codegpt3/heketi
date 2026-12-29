@@ -37,7 +37,7 @@ func (a *App) VolumeCreate(w http.ResponseWriter, r *http.Request) {
 	err = msg.Validate()
 	if err != nil {
 		http.Error(w, "validation failed: "+err.Error(), http.StatusBadRequest)
-		logger.LogError("validation failed: " + err.Error())
+		logger.LogError("validation failed: %v", err)
 		return
 	}
 
@@ -97,7 +97,7 @@ func (a *App) VolumeCreate(w http.ResponseWriter, r *http.Request) {
 			http.Error(w,
 				fmt.Sprintf("Invalid dispersion combination: %v+%v", d.Data, d.Redundancy),
 				http.StatusBadRequest)
-			logger.LogError(fmt.Sprintf("Invalid dispersion combination: %v+%v", d.Data, d.Redundancy))
+			logger.LogError("Invalid dispersion combination: %v+%v", d.Data, d.Redundancy)
 			return
 		}
 	}
@@ -122,7 +122,7 @@ func (a *App) VolumeCreate(w http.ResponseWriter, r *http.Request) {
 			_, err := NewClusterEntryFromId(tx, clusterid)
 			if err != nil {
 				http.Error(w, fmt.Sprintf("Cluster id %v not found", clusterid), http.StatusBadRequest)
-				logger.LogError(fmt.Sprintf("Cluster id %v not found", clusterid))
+				logger.LogError("Cluster id %v not found", clusterid)
 				return err
 			}
 		}
@@ -140,9 +140,9 @@ func (a *App) VolumeCreate(w http.ResponseWriter, r *http.Request) {
 			"smaller than the minimum supported volume size (%v)",
 			msg.Size, vol.Durability.MinVolumeSize()),
 			http.StatusBadRequest)
-		logger.LogError(fmt.Sprintf("Requested volume size (%v GB) is "+
+		logger.LogError("Requested volume size (%v GB) is "+
 			"smaller than the minimum supported volume size (%v)",
-			msg.Size, vol.Durability.MinVolumeSize()))
+			msg.Size, vol.Durability.MinVolumeSize())
 		return
 	}
 
@@ -273,7 +273,7 @@ func (a *App) VolumeExpand(w http.ResponseWriter, r *http.Request) {
 	err = msg.Validate()
 	if err != nil {
 		http.Error(w, "validation failed: "+err.Error(), http.StatusBadRequest)
-		logger.LogError("validation failed: " + err.Error())
+		logger.LogError("validation failed: %v", err)
 		return
 	}
 
@@ -324,7 +324,7 @@ func (a *App) VolumeClone(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		http.Error(w, "validation failed: "+err.Error(),
 			http.StatusBadRequest)
-		logger.LogError("validation failed: " + err.Error())
+		logger.LogError("validation failed: %v", err)
 		return
 	}
 

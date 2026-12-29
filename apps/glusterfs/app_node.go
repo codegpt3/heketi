@@ -32,7 +32,7 @@ func (a *App) NodeAdd(w http.ResponseWriter, r *http.Request) {
 	err = msg.Validate()
 	if err != nil {
 		http.Error(w, "validation failed: "+err.Error(), http.StatusBadRequest)
-		logger.LogError("validation failed: " + err.Error())
+		logger.LogError("validation failed: %v", err)
 		return
 	}
 
@@ -169,7 +169,7 @@ func (a *App) NodeAdd(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return "", err
 		}
-		logger.Info("Added node " + node.Info.Id)
+		logger.Info("Added node %v", node.Info.Id)
 		return "/nodes/" + node.Info.Id, nil
 	})
 }
@@ -239,7 +239,7 @@ func (a *App) NodeDelete(w http.ResponseWriter, r *http.Request) {
 		// Check the node can be deleted
 		if !node.IsDeleteOk() {
 			http.Error(w, node.ConflictString(), http.StatusConflict)
-			logger.LogError(node.ConflictString())
+			logger.LogError("%s", node.ConflictString())
 			return ErrConflict
 		}
 
@@ -389,7 +389,7 @@ func (a *App) NodeSetState(w http.ResponseWriter, r *http.Request) {
 	err = msg.Validate()
 	if err != nil {
 		http.Error(w, "validation failed: "+err.Error(), http.StatusBadRequest)
-		logger.LogError("validation failed: " + err.Error())
+		logger.LogError("validation failed: %v", err)
 		return
 	}
 
@@ -458,7 +458,7 @@ func (a *App) NodeSetTags(w http.ResponseWriter, r *http.Request) {
 	err = msg.Validate()
 	if err != nil {
 		http.Error(w, "validation failed: "+err.Error(), http.StatusBadRequest)
-		logger.LogError("validation failed: " + err.Error())
+		logger.LogError("validation failed: %v", err)
 		return
 	}
 

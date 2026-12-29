@@ -60,7 +60,7 @@ func (r Reaction) React() rex.Result {
 		ErrOutput:  r.ErrOutput,
 	}
 	if r.Err != "" || r.ForceErr {
-		result.Err = fmt.Errorf(r.Err)
+		result.Err = fmt.Errorf("%s", r.Err)
 	}
 	if result.Err != nil && result.ExitStatus == 0 {
 		result.ExitStatus = 1

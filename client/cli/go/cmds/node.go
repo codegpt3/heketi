@@ -108,7 +108,7 @@ var nodeAddCommand = &cobra.Command{
 			if err != nil {
 				return err
 			}
-			fmt.Fprintf(stdout, string(data))
+			fmt.Fprintf(stdout, "%s", data)
 		} else {
 			fmt.Fprintf(stdout, "Node information:\n")
 			printNodeInfo(stdout, node)
@@ -284,7 +284,7 @@ var nodeInfoCommand = &cobra.Command{
 			if err != nil {
 				return err
 			}
-			fmt.Fprintf(stdout, string(data))
+			fmt.Fprintf(stdout, "%s", data)
 		} else {
 			printNodeInfo(stdout, info)
 			fmt.Fprintf(stdout, "Devices:\n")

@@ -95,9 +95,6 @@ Heketi manages Gluster Storage pools and stores the state in its database. In so
 The command reports the data collected and also the following comparisons
   1. Volume list of heketi with that of gluster volume info.
 
-Known issues:
-offline mode might not work with kubeexec executor if not run with right privileges.
-
 ## Management (Older Versions)
 
 ### Heketi refuses to start and the log lines contain the string:

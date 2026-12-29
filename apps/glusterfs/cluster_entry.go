@@ -88,7 +88,7 @@ func (c *ClusterEntry) Delete(tx *bolt.Tx) error {
 
 	// Check if the cluster still has nodes or volumes
 	if len(c.Info.Nodes) > 0 || len(c.Info.Volumes) > 0 {
-		logger.Warning(c.ConflictString())
+		logger.Warning("%s", c.ConflictString())
 		return ErrConflict
 	}
 

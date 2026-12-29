@@ -166,7 +166,7 @@ func (a *App) PendingOperationCleanUp(w http.ResponseWriter, r *http.Request) {
 	err = msg.Validate()
 	if err != nil {
 		http.Error(w, "validation failed: "+err.Error(), http.StatusBadRequest)
-		logger.LogError("validation failed: " + err.Error())
+		logger.LogError("validation failed: %v", err)
 		return
 	}
 

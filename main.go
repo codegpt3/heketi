@@ -25,7 +25,6 @@ import (
 	"github.com/gorilla/mux"
 	"github.com/spf13/cobra"
 	"github.com/urfave/negroni"
-	restclient "k8s.io/client-go/rest"
 
 	"github.com/heketi/heketi/v10/apps/glusterfs"
 	"github.com/heketi/heketi/v10/middleware"
@@ -418,11 +417,6 @@ func setWithEnvVariables(options *config.Config) {
 		options.Port = env
 	}
 
-	env = os.Getenv("HEKETI_BACKUP_DB_TO_KUBE_SECRET")
-	if "" != env {
-		options.BackupDbToKubeSecret = true
-	}
-
 	env = os.Getenv("HEKETI_PROFILING")
 	if "" != env {
 		options.Profiling = true
@@ -569,15 +563,6 @@ func main() {
 	if err := adminss.SetString(options.DefaultState); err != nil {
 		fmt.Fprintln(os.Stderr, "ERROR: unable to set admin state:", err)
 		os.Exit(1)
-	}
-
-	if options.BackupDbToKubeSecret {
-		// Check if running in a Kubernetes environment
-		_, err = restclient.InClusterConfig()
-		if err == nil {
-			// Load middleware to backup database
-			n.UseFunc(app.BackupToKubernetesSecret)
-		}
 	}
 
 	// Add all endpoints after the middleware was added
