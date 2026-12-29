@@ -35,7 +35,7 @@ jobs:
           (cd dist && sha256sum * > SHA256SUMS)
 
       - name: Scan binaries with trivy
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: dist
@@ -49,7 +49,7 @@ jobs:
             -f extras/docker/fromsource/Dockerfile .
 
       - name: Scan image with trivy
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ghcr.io/${{ github.repository_owner }}/heketi:${{ github.ref_name }}
           severity: HIGH,CRITICAL
