@@ -21,8 +21,7 @@ import (
 	"strings"
 	"time"
 
-	jwtmiddleware "github.com/auth0/go-jwt-middleware"
-	jwt "github.com/golang-jwt/jwt"
+	jwt "github.com/golang-jwt/jwt/v4"
 	"github.com/heketi/heketi/v10/pkg/logging"
 )
 
@@ -132,7 +131,7 @@ func NewJwtAuth(config *JwtAuthConfig) *JwtAuth {
 func (j *JwtAuth) ServeHTTP(w http.ResponseWriter, r *http.Request, next http.HandlerFunc) {
 
 	// Access token from header
-	rawtoken, err := jwtmiddleware.FromAuthHeader(r)
+	rawtoken, err := fromAuthHeader(r)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
@@ -200,4 +199,18 @@ func (j *JwtAuth) ServeHTTP(w http.ResponseWriter, r *http.Request, next http.Ha
 
 	// Everything passes call next middleware
 	next(w, newR)
+}
+
+// fromAuthHeader extracts a bearer token from the Authorization header.
+// An empty string (and no error) is returned when the header is missing.
+func fromAuthHeader(r *http.Request) (string, error) {
+	authHeader := r.Header.Get("Authorization")
+	if authHeader == "" {
+		return "", nil
+	}
+	parts := strings.SplitN(authHeader, " ", 3)
+	if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") {
+		return "", fmt.Errorf("Authorization header format must be Bearer {token}")
+	}
+	return parts[1], nil
 }

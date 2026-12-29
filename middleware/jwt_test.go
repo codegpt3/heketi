@@ -24,7 +24,7 @@ import (
 	"testing"
 	"time"
 
-	jwt "github.com/golang-jwt/jwt"
+	jwt "github.com/golang-jwt/jwt/v4"
 	"github.com/heketi/heketi/v10/pkg/utils"
 	"github.com/heketi/tests"
 	"github.com/urfave/negroni"

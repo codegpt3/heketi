@@ -12,7 +12,7 @@ package glusterfs
 import (
 	"net/http"
 
-	jwt "github.com/golang-jwt/jwt"
+	jwt "github.com/golang-jwt/jwt/v4"
 
 	"github.com/heketi/heketi/v10/middleware"
 )

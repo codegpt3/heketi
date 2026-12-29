@@ -15,7 +15,8 @@ RUN make
 
 FROM alpine:3.21
 
-RUN apk add --no-cache bash ca-certificates curl && \
+RUN apk upgrade --no-cache && \
+    apk add --no-cache bash ca-certificates curl && \
     mkdir -p /etc/heketi /var/lib/heketi
 
 COPY --from=build /src/heketi /usr/bin/heketi
