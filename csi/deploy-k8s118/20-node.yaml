@@ -1,0 +1,80 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: heketi-csi-node
+  namespace: heketi-csi
+spec:
+  selector:
+    matchLabels:
+      app: heketi-csi-node
+  template:
+    metadata:
+      labels:
+        app: heketi-csi-node
+    spec:
+      serviceAccountName: heketi-csi-node
+      hostNetwork: true
+      containers:
+        - name: node-driver-registrar
+          image: registry.k8s.io/sig-storage/csi-node-driver-registrar:v2.2.0
+          imagePullPolicy: IfNotPresent
+          args:
+            - "--csi-address=/csi/csi.sock"
+            - "--kubelet-registration-path=/var/lib/kubelet/plugins/csi.heketi.gluster.org/csi.sock"
+          env:
+            - name: KUBE_NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+          volumeMounts:
+            - name: socket-dir
+              mountPath: /csi
+            - name: registration-dir
+              mountPath: /registration
+        - name: heketi-driver
+          image: ghcr.io/codegpt3/heketi-csi-driver:v10.4.1-adapt.3
+          imagePullPolicy: IfNotPresent
+          args:
+            - "--mode=node"
+            - "--endpoint=unix:///csi/csi.sock"
+            - "--node-id=$(KUBE_NODE_NAME)"
+          env:
+            - name: KUBE_NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+          securityContext:
+            privileged: true
+          volumeMounts:
+            - name: socket-dir
+              mountPath: /csi
+            - name: mountpoint-dir
+              mountPath: /var/lib/kubelet/pods
+              mountPropagation: Bidirectional
+            - name: plugin-dir
+              mountPath: /var/lib/kubelet/plugins/csi.heketi.gluster.org
+              mountPropagation: Bidirectional
+            - name: staging-dir
+              mountPath: /var/lib/heketi-csi
+              mountPropagation: Bidirectional
+      volumes:
+        - name: socket-dir
+          hostPath:
+            path: /var/lib/kubelet/plugins/csi.heketi.gluster.org
+            type: DirectoryOrCreate
+        - name: registration-dir
+          hostPath:
+            path: /var/lib/kubelet/plugins_registry
+            type: Directory
+        - name: mountpoint-dir
+          hostPath:
+            path: /var/lib/kubelet/pods
+            type: Directory
+        - name: plugin-dir
+          hostPath:
+            path: /var/lib/kubelet/plugins/csi.heketi.gluster.org
+            type: DirectoryOrCreate
+        - name: staging-dir
+          hostPath:
+            path: /var/lib/heketi-csi
+            type: DirectoryOrCreate
