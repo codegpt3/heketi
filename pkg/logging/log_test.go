@@ -68,8 +68,10 @@ func TestLogDebug(t *testing.T) {
 	filename := strings.Split(fileinfo, ":")[0]
 
 	// Need to check that it starts with heketi/
-	tests.Assert(t, strings.HasPrefix(filename, "heketi/"))
-	tests.Assert(t, strings.HasSuffix(filename, "/pkg/logging/log_test.go"))
+	tests.Assert(t, strings.HasPrefix(filename, "heketi/"),
+		"expected filename to start with heketi/, got:", filename)
+	tests.Assert(t, strings.HasSuffix(filename, "/pkg/logging/log_test.go"),
+		"expected filename to end with /pkg/logging/log_test.go, got:", filename)
 	testbuffer.Reset()
 
 	l.SetLevel(LEVEL_INFO)

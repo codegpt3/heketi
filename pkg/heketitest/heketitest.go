@@ -39,9 +39,9 @@ type HeketiMockTestServer struct {
 // Create a simple Heketi mock server
 //
 // Example:
-//     	h := heketitest.NewHeketiMockTestServerDefault()
-//		defer h.Close()
 //
+//	    	h := heketitest.NewHeketiMockTestServerDefault()
+//			defer h.Close()
 func NewHeketiMockTestServerDefault() *HeketiMockTestServer {
 	return NewHeketiMockTestServer(nil)
 }
@@ -49,16 +49,16 @@ func NewHeketiMockTestServerDefault() *HeketiMockTestServer {
 // Create a Heketi mock server
 //
 // Example:
-//		c := &heketitest.HeketiMockTestServerConfig{
-//			Auth:     true,
-//			AdminKey: "admin",
-//			UserKey:  "user",
-// 		    Logging: false,
-//		}
 //
-//		h := heketitest.NewHeketiMockTestServer(c)
-//		defer h.Close()
+//	c := &heketitest.HeketiMockTestServerConfig{
+//		Auth:     true,
+//		AdminKey: "admin",
+//		UserKey:  "user",
+//	    Logging: false,
+//	}
 //
+//	h := heketitest.NewHeketiMockTestServer(c)
+//	defer h.Close()
 func NewHeketiMockTestServer(
 	config *HeketiMockTestServerConfig) *HeketiMockTestServer {
 

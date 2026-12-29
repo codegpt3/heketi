@@ -30,7 +30,6 @@ import (
 	"github.com/heketi/heketi/v10/server/config"
 )
 
-
 func TestServerStateDefaults(t *testing.T) {
 	heketiServer := testutils.NewServerCtlFromEnv("..")
 	origConf := path.Join(heketiServer.ServerDir, heketiServer.ConfPath)

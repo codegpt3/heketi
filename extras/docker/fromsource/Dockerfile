@@ -1,41 +1,29 @@
-# set author and base
-FROM fedora
-MAINTAINER Heketi Developers <heketi-devel@gluster.org>
-ARG HEKETI_REPO="https://github.com/heketi/heketi.git"
-ARG HEKETI_BRANCH="master"
+# Multi-stage build for the heketi server and cli.
+#
+# Build the image from the repository root:
+#
+#   docker build -t heketi/heketi:dev -f extras/docker/fromsource/Dockerfile .
+#
 
-LABEL version="1.3.1"
-LABEL description="Development build"
+FROM golang:1.26-alpine AS build
 
-# let's setup all the necessary environment variables
-ENV BUILD_HOME=/build
-ENV GOPATH=$BUILD_HOME/golang
-ENV PATH=$GOPATH/bin:$PATH
-# where to clone from
-ENV HEKETI_REPO=$HEKETI_REPO
-ENV HEKETI_BRANCH=$HEKETI_BRANCH
-ENV GO111MODULE=off
+RUN apk add --no-cache make
 
-# install dependencies, build and cleanup
-RUN mkdir $BUILD_HOME $GOPATH && \
-    dnf -y install golang git make mercurial findutils && \
-    dnf -y clean all && \
-    mkdir -p $GOPATH/src/github.com/heketi && \
-    cd $GOPATH/src/github.com/heketi && \
-    git clone -b $HEKETI_BRANCH $HEKETI_REPO && \
-    cd $GOPATH/src/github.com/heketi/heketi && \
-    make && \
-    mkdir -p /etc/heketi /var/lib/heketi && \
-    make install prefix=/usr && \
-    cp /usr/share/heketi/container/heketi-start.sh /usr/bin/heketi-start.sh && \
-    cp /usr/share/heketi/container/heketi.json /etc/heketi/heketi.json && \
-    cd && rm -rf $BUILD_HOME && \
-    dnf -y remove git golang mercurial && \
-    dnf -y autoremove && \
-    dnf -y clean all
+WORKDIR /src
+COPY . .
+RUN make
+
+FROM alpine:3.21
+
+RUN apk add --no-cache bash ca-certificates curl && \
+    mkdir -p /etc/heketi /var/lib/heketi
+
+COPY --from=build /src/heketi /usr/bin/heketi
+COPY --from=build /src/client/cli/go/heketi-cli /usr/bin/heketi-cli
+COPY extras/container/heketi-start.sh /usr/bin/heketi-start.sh
+COPY extras/container/heketi.json /etc/heketi/heketi.json
+RUN chmod +x /usr/bin/heketi-start.sh
 
 VOLUME /etc/heketi /var/lib/heketi
-
-# expose port, set user and set entrypoint with config option
-ENTRYPOINT ["/usr/bin/heketi-start.sh"]
 EXPOSE 8080
+ENTRYPOINT ["/usr/bin/heketi-start.sh"]

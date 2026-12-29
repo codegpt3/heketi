@@ -234,4 +234,3 @@ func TestErrorInjection(t *testing.T) {
 		tests.Assert(t, !isAlive, "expected heketi server stopped")
 	})
 }
-

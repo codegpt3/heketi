@@ -23,7 +23,7 @@ start_server() {
 }
 
 restart_server() {
-	./heketi-server --config="./heketi.json" --disable-auth &>> heketi.log &
+	./heketi-server --config="./heketi.json" --disable-auth >> heketi.log 2>&1 &
 	server_pid=$!
 	sleep 2
 }

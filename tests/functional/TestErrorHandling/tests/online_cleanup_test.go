@@ -349,6 +349,3 @@ func testOnlineCleanupVolumeDelete(
 	tests.Assert(t, len(l.PendingOperations) == 0,
 		"expected len(l.PendingOperations)t == 0, got:", len(l.PendingOperations))
 }
-
-
-

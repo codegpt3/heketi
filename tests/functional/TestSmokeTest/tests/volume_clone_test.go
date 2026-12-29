@@ -1,3 +1,4 @@
+//go:build functional
 // +build functional
 
 //
@@ -67,4 +68,3 @@ func TestCloneVolumeDelete(t *testing.T) {
 	_, err = heketi.VolumeInfo(clonedVol.Id)
 	tests.Assert(t, err != nil, "expected err != nil, got:", err)
 }
-

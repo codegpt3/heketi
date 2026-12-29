@@ -96,39 +96,39 @@ func (a *AsyncHttpManager) NewId() string {
 // asynchronous handler will return 204 to the caller.
 //
 // Example:
-//      package rest
-//		import (
-//			"github.com/gorilla/mux"
-//          "github.com/heketi/rest"
-//			"net/http"
-//			"net/http/httptest"
-//			"time"
-//		)
 //
-//		// Setup asynchronous manager
-//		route := "/x"
-//		manager := rest.NewAsyncHttpManager(route)
+//	     package rest
+//			import (
+//				"github.com/gorilla/mux"
+//	         "github.com/heketi/rest"
+//				"net/http"
+//				"net/http/httptest"
+//				"time"
+//			)
 //
-//		// Setup the route
-//		router := mux.NewRouter()
-//	 	router.HandleFunc(route+"/{id}", manager.HandlerStatus).Methods("GET")
-//		router.HandleFunc("/result", func(w http.ResponseWriter, r *http.Request) {
-//			w.Header().Set("Content-Type", "text/plain; charset=UTF-8")
-//			w.WriteHeader(http.StatusOK)
-//			fmt.Fprint(w, "HelloWorld")
-//		}).Methods("GET")
+//			// Setup asynchronous manager
+//			route := "/x"
+//			manager := rest.NewAsyncHttpManager(route)
 //
-//		router.HandleFunc("/app", func(w http.ResponseWriter, r *http.Request) {
-//			manager.AsyncHttpRedirectFunc(w, r, func() (string, error) {
-//				time.Sleep(100 * time.Millisecond)
-//				return "/result", nil
-//			})
-//		}).Methods("GET")
+//			// Setup the route
+//			router := mux.NewRouter()
+//		 	router.HandleFunc(route+"/{id}", manager.HandlerStatus).Methods("GET")
+//			router.HandleFunc("/result", func(w http.ResponseWriter, r *http.Request) {
+//				w.Header().Set("Content-Type", "text/plain; charset=UTF-8")
+//				w.WriteHeader(http.StatusOK)
+//				fmt.Fprint(w, "HelloWorld")
+//			}).Methods("GET")
 //
-//		// Setup the server
-//		ts := httptest.NewServer(router)
-//		defer ts.Close()
+//			router.HandleFunc("/app", func(w http.ResponseWriter, r *http.Request) {
+//				manager.AsyncHttpRedirectFunc(w, r, func() (string, error) {
+//					time.Sleep(100 * time.Millisecond)
+//					return "/result", nil
+//				})
+//			}).Methods("GET")
 //
+//			// Setup the server
+//			ts := httptest.NewServer(router)
+//			defer ts.Close()
 func (a *AsyncHttpManager) AsyncHttpRedirectFunc(w http.ResponseWriter,
 	r *http.Request,
 	handlerfunc func() (string, error)) {
@@ -152,35 +152,36 @@ func (a *AsyncHttpManager) AsyncHttpRedirectUsing(w http.ResponseWriter,
 // Register this handler with a router like Gorilla Mux
 //
 // Returns the following HTTP status codes
-// 		200 Operation is still pending
-//		404 Id requested does not exist
-//		500 Operation finished and has failed.  Body will be filled in with the
-//			error in plain text.
-//		303 Operation finished and has setup a new location to retreive data.
-//		204 Operation finished and has no data to return
+//
+//	200 Operation is still pending
+//	404 Id requested does not exist
+//	500 Operation finished and has failed.  Body will be filled in with the
+//		error in plain text.
+//	303 Operation finished and has setup a new location to retreive data.
+//	204 Operation finished and has no data to return
 //
 // Example:
-//      package rest
-//		import (
-//			"github.com/gorilla/mux"
-//          "github.com/heketi/rest"
-//			"net/http"
-//			"net/http/httptest"
-//			"time"
-//		)
 //
-//		// Setup asynchronous manager
-//		route := "/x"
-//		manager := rest.NewAsyncHttpManager(route)
+//	     package rest
+//			import (
+//				"github.com/gorilla/mux"
+//	         "github.com/heketi/rest"
+//				"net/http"
+//				"net/http/httptest"
+//				"time"
+//			)
 //
-//		// Setup the route
-//		router := mux.NewRouter()
-//	 	router.HandleFunc(route+"/{id:[A-Fa-f0-9]+}", manager.HandlerStatus).Methods("GET")
+//			// Setup asynchronous manager
+//			route := "/x"
+//			manager := rest.NewAsyncHttpManager(route)
 //
-//		// Setup the server
-//		ts := httptest.NewServer(router)
-//		defer ts.Close()
+//			// Setup the route
+//			router := mux.NewRouter()
+//		 	router.HandleFunc(route+"/{id:[A-Fa-f0-9]+}", manager.HandlerStatus).Methods("GET")
 //
+//			// Setup the server
+//			ts := httptest.NewServer(router)
+//			defer ts.Close()
 func (a *AsyncHttpManager) HandlerStatus(w http.ResponseWriter, r *http.Request) {
 	// Get the id from the URL
 	vars := mux.Vars(r)

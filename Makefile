@@ -15,7 +15,6 @@ GOOS := $(shell $(GO) env GOOS)
 GOHOSTARCH := $(shell $(GO) env GOHOSTARCH)
 GOHOSTOS := $(shell $(GO) env GOHOSTOS)
 GOBUILDFLAGS :=
-HGPATH := $(shell command -v hg 2> /dev/null)
 DIR=.
 
 # Specify CI=openshift to use a custom HOME dir
@@ -65,13 +64,8 @@ heketi: vendor
 server: heketi
 
 vendor: go.mod go.sum
-ifndef HGPATH
-	$(info Please install mercurial/hg.)
-	$(info build needs to fetch pkgs from a mercurial repository.)
-	$(error mercurial/hg is required to continue)
-endif
 	echo "Installing vendor directory"
-	GO111MODULE=on $(GO) mod vendor -v
+	$(GO) mod vendor -v
 
 client: vendor
 	@$(MAKE) -C client/cli/go
@@ -93,6 +87,19 @@ clean:
 
 clean_vendor:
 	rm -rf vendor
+
+fmt:
+	$(GO) fmt ./...
+
+vet:
+	$(GO) vet ./...
+
+lint:
+	@if ! command -v golangci-lint > /dev/null 2>&1; then \
+		echo "golangci-lint not found, skipping (install from https://golangci-lint.run)"; \
+	else \
+		golangci-lint run ./...; \
+	fi
 
 $(PACKAGE): all
 	@echo Packaging Binaries...
@@ -173,4 +180,4 @@ install:
 .PHONY: server client test clean name run version release \
 	linux_arm_dist linux_amd64_dist linux_arm64_dist linux_s390x_dist  \
 	heketi clean_vendor deps_tarball all dist \
-	test-functional install
+	test-functional install fmt vet lint

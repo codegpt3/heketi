@@ -15,6 +15,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/lpabon/godbc"
@@ -37,6 +38,19 @@ var (
 	stdout io.Writer = os.Stdout
 )
 
+// sourceRoot is the absolute path of the repository root, detected from the
+// location of this source file. It allows trimming caller file paths down to
+// module relative paths no matter where the repository was checked out.
+var sourceRoot = func() string {
+	_, file, _, ok := runtime.Caller(0)
+	if !ok {
+		return ""
+	}
+	// file: <repo>/pkg/logging/log.go
+	root := filepath.Dir(filepath.Dir(filepath.Dir(file)))
+	return root + string(filepath.Separator)
+}()
+
 type Logger struct {
 	critlog, errorlog, infolog *log.Logger
 	debuglog, warninglog       *log.Logger
@@ -49,18 +63,24 @@ func logWithLongFile(l *log.Logger, format string, v ...interface{}) {
 
 	// Shorten the path.
 	// From
-	// /builddir/build/BUILD/heketi-3f4a5b1b6edff87232e8b24533c53b4151ebd9c7/src/github.com/heketi/heketi/v10/apps/glusterfs/volume_entry.go
+	// /home/user/src/heketi/apps/glusterfs/volume_entry.go
 	// to
-	// apps/glusterfs/volume_entry.go
-	const basePath = "github.com/heketi/"
-	i := strings.Index(file, basePath)
-	if i == -1 {
-		i = 0
+	// heketi/v10/apps/glusterfs/volume_entry.go
+	if sourceRoot != "" && strings.HasPrefix(file, sourceRoot) {
+		file = "heketi/v10/" + file[len(sourceRoot):]
 	} else {
-		i += len(basePath)
+		// fall back to legacy gopath style layouts
+		const basePath = "github.com/heketi/"
+		i := strings.Index(file, basePath)
+		if i == -1 {
+			i = 0
+		} else {
+			i += len(basePath)
+		}
+		file = file[i:]
 	}
 
-	l.Print(fmt.Sprintf("%v:%v:%v: ", file[i:], line, filepath.Base(fun)) +
+	l.Print(fmt.Sprintf("%v:%v:%v: ", file, line, filepath.Base(fun)) +
 		fmt.Sprintf(format, v...))
 }
 
