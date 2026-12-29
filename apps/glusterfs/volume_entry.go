@@ -887,7 +887,7 @@ func updateCloneBrickPaths(bricks []*BrickEntry,
 		logger.Debug("Updating brick %v with new path %v (had %v)",
 			brick.Id(), clonePath, origPath)
 		brick.Info.Path = clonePath
-		brick.LvmLv = paths.VolumeIdToCloneLv(clone.ID)
+		brick.LvmLv = paths.VolumeIdToCloneLv(clone.ID, i)
 	}
 	return nil
 }

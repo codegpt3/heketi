@@ -68,6 +68,17 @@ func TestBrickDevNode(t *testing.T) {
 		expected, "got", result)
 }
 
+func TestVolumeIdToCloneLv(t *testing.T) {
+	tests.Assert(t,
+		VolumeIdToCloneLv("226fc3cd-56ac-436c-a11a-870fee852fde", 0) ==
+			"226fc3cd56ac436ca11a870fee852fde_0",
+		"expected <uuid>_0")
+	tests.Assert(t,
+		VolumeIdToCloneLv("226fc3cd-56ac-436c-a11a-870fee852fde", 5) ==
+			"226fc3cd56ac436ca11a870fee852fde_5",
+		"expected <uuid>_5")
+}
+
 func TestBrickMountFromPath(t *testing.T) {
 	p := "/var/lib/heketi/mounts/vg_asdf/brick_fireplace/brick"
 	expected := "/var/lib/heketi/mounts/vg_asdf/brick_fireplace"

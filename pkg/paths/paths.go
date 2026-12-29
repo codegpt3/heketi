@@ -12,6 +12,7 @@ package paths
 import (
 	"errors"
 	"path"
+	"strconv"
 	"strings"
 )
 
@@ -92,8 +93,10 @@ func BrickDevNode(vgId, brickId string) string {
 		VgIdToName(vgId)+"-"+BrickIdToName(brickId))
 }
 
-// VolumeIdToCloneLv converts a gluster volume UUID into the
-// lv name used by the gluster snapshot/clone process.
-func VolumeIdToCloneLv(gvolId string) string {
-	return strings.Replace(gvolId, "-", "", -1) + "_0"
+// VolumeIdToCloneLv converts a gluster volume UUID and the index of a
+// brick in the volume's brick list into the lv name used by the
+// gluster snapshot/clone process.
+func VolumeIdToCloneLv(gvolId string, index int) string {
+	return strings.Replace(gvolId, "-", "", -1) +
+		"_" + strconv.Itoa(index)
 }
