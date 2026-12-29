@@ -28,6 +28,13 @@ jobs:
       - name: Build
         run: make
 
+      - name: Build and test CSI driver
+        run: |
+          cd csi
+          go build ./...
+          go vet ./...
+          go test ./...
+
       - name: Vet
         run: make vet
 

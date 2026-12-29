@@ -1,0 +1,22 @@
+# Create the secret first (namespace heketi-csi):
+#
+#   kubectl -n heketi-csi create secret generic heketi-csi-secret \
+#     --from-literal=heketi-url=http://<heketi>:8080 \
+#     --from-literal=heketi-user=admin \
+#     --from-literal=heketi-key=<key>
+#
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: heketi-glusterfs
+provisioner: csi.heketi.gluster.org
+parameters:
+  replica: "3"
+  # durability: replicate | disperse | none
+  # disperse-data: "4"
+  # redundancy: "2"
+  # snapshot-factor: "1.5"
+  # gluster-volume-options: "user.heketi.arbiter true"
+reclaimPolicy: Delete
+volumeBindingMode: Immediate
+allowVolumeExpansion: true

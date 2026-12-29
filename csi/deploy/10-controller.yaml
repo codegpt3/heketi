@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: heketi-csi-controller
+  namespace: heketi-csi
+spec:
+  serviceName: heketi-csi-controller
+  replicas: 1
+  selector:
+    matchLabels:
+      app: heketi-csi-controller
+  template:
+    metadata:
+      labels:
+        app: heketi-csi-controller
+    spec:
+      serviceAccountName: heketi-csi-provisioner
+      containers:
+        - name: csi-resizer
+          image: registry.k8s.io/sig-storage/csi-resizer:v1.13.1
+          args:
+            - "--csi-address=/csi/csi.sock"
+            - "--leader-election=false"
+            - "--handle-volume-inuse-error=false"
+          volumeMounts:
+            - name: socket-dir
+              mountPath: /csi
+        - name: csi-provisioner
+          image: registry.k8s.io/sig-storage/csi-provisioner:v5.0.1
+          args:
+            - "--csi-address=/csi/csi.sock"
+            - "--leader-election=false"
+          volumeMounts:
+            - name: socket-dir
+              mountPath: /csi
+        - name: heketi-driver
+          image: ghcr.io/codegpt3/heketi-csi-driver:latest
+          imagePullPolicy: IfNotPresent
+          args:
+            - "--mode=controller"
+            - "--endpoint=unix:///csi/csi.sock"
+            - "--heketi-url=$(HEKETI_URL)"
+            - "--heketi-user=$(HEKETI_USER)"
+            - "--heketi-key=$(HEKETI_KEY)"
+          env:
+            - name: HEKETI_URL
+              valueFrom:
+                secretKeyRef:
+                  name: heketi-csi-secret
+                  key: heketi-url
+            - name: HEKETI_USER
+              valueFrom:
+                secretKeyRef:
+                  name: heketi-csi-secret
+                  key: heketi-user
+            - name: HEKETI_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: heketi-csi-secret
+                  key: heketi-key
+          volumeMounts:
+            - name: socket-dir
+              mountPath: /csi
+      volumes:
+        - name: socket-dir
+          emptyDir: {}
