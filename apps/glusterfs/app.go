@@ -76,7 +76,6 @@ type App struct {
 	db           *bolt.DB
 	dbReadOnly   bool
 	executor     executors.Executor
-	_allocator   Allocator
 	conf         *GlusterFSConfig
 
 	// health monitor

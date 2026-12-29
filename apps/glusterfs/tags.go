@@ -20,9 +20,9 @@ const (
 
 // Well-known tag values
 const (
-	TAG_VAL_ARBITER_REQUIRED  string = "required"
-	TAG_VAL_ARBITER_SUPPORTED        = "supported"
-	TAG_VAL_ARBITER_DISABLED         = "disabled"
+	TAG_VAL_ARBITER_REQUIRED  = "required"
+	TAG_VAL_ARBITER_SUPPORTED = "supported"
+	TAG_VAL_ARBITER_DISABLED  = "disabled"
 )
 
 // Generic tagging related functions

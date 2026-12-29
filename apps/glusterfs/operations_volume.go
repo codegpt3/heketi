@@ -350,6 +350,9 @@ func (ve *VolumeExpandOperation) CleanDone() error {
 			return err
 		}
 		bricks, err := bricksFromOp(txdb, ve.op, v.Info.Gid)
+		if err != nil {
+			return err
+		}
 		for _, brick := range bricks {
 			err := brick.removeAndFree(tx, v, ve.reclaimed[brick.Info.DeviceId])
 			if err != nil {

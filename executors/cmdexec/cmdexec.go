@@ -12,7 +12,6 @@ package cmdexec
 import (
 	"fmt"
 	"os"
-	"regexp"
 	"strconv"
 	"sync"
 
@@ -22,7 +21,6 @@ import (
 
 var (
 	logger           = logging.NewLogger("[cmdexec]", logging.LEVEL_DEBUG)
-	preallocRe       = regexp.MustCompile("^[a-zA-Z0-9-_]+$")
 	DefaultMountOpts = "rw,inode64,noatime,nouuid"
 )
 

@@ -81,10 +81,6 @@ func NewDeviceEntryFromId(tx *bolt.Tx, id string) (*DeviceEntry, error) {
 	return entry, nil
 }
 
-func (d *DeviceEntry) registerKey() string {
-	return "DEVICE" + d.NodeId + d.Info.Name
-}
-
 func (d *DeviceEntry) SetId(id string) {
 	d.Info.Id = id
 }
@@ -437,47 +433,6 @@ func (d *DeviceEntry) removeableBricks(db wdb.DB) ([]string, error) {
 		}
 	}
 	return toEvict, nil
-}
-
-func (d *DeviceEntry) removeBricksFromDevice(db wdb.DB,
-	executor executors.Executor) (e error) {
-
-	var errBrickWithEmptyPath error = fmt.Errorf("Brick has no path")
-
-	for _, brickId := range d.Bricks {
-		var brickEntry *BrickEntry
-		var volumeEntry *VolumeEntry
-		err := db.View(func(tx *bolt.Tx) error {
-			var err error
-			brickEntry, err = NewBrickEntryFromId(tx, brickId)
-			if err != nil {
-				return err
-			}
-			// Handle the special error case when brick has no path
-			// we skip the brick and continue
-			if brickEntry.Info.Path == "" {
-				return errBrickWithEmptyPath
-			}
-			volumeEntry, err = NewVolumeEntryFromId(tx, brickEntry.Info.VolumeId)
-			if err != nil {
-				return err
-			}
-			return nil
-		})
-		if err != nil {
-			if err == errBrickWithEmptyPath {
-				logger.Warning("Skipping brick with empty path, brickID: %v, volumeID: %v, error: %v", brickEntry.Info.Id, brickEntry.Info.VolumeId, err)
-				continue
-			}
-			return err
-		}
-		logger.Info("Replacing brick %v on device %v on node %v", brickEntry.Id(), d.Id(), d.NodeId)
-		err = volumeEntry.replaceBrickInVolume(db, executor, brickEntry.Id())
-		if err != nil {
-			return logger.Err(fmt.Errorf("Failed to remove device, error: %v", err))
-		}
-	}
-	return nil
 }
 
 func DeviceEntryUpgrade(tx *bolt.Tx) error {

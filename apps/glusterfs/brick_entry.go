@@ -311,7 +311,7 @@ func addVolumeIdInBrickEntry(tx *bolt.Tx) error {
 }
 
 func addSubTypeFieldFlagForBrickEntry(tx *bolt.Tx) error {
-	entry, err := NewDbAttributeEntryFromKey(tx, DB_BRICK_HAS_SUBTYPE_FIELD)
+	_, err := NewDbAttributeEntryFromKey(tx, DB_BRICK_HAS_SUBTYPE_FIELD)
 	// This key won't exist if we are introducing the feature now
 	if err != nil && err != ErrNotFound {
 		return err
@@ -319,7 +319,7 @@ func addSubTypeFieldFlagForBrickEntry(tx *bolt.Tx) error {
 
 	if err == ErrNotFound {
 		// no flag in db. create it with default of "yes"
-		entry = NewDbAttributeEntry()
+		entry := NewDbAttributeEntry()
 		entry.Key = DB_BRICK_HAS_SUBTYPE_FIELD
 		entry.Value = "yes"
 		return entry.Save(tx)

@@ -353,6 +353,9 @@ func (n *NodeEntry) SetState(db wdb.DB, e executors.Executor,
 					}
 					return nil
 				})
+				if err != nil {
+					return err
+				}
 				err = d.Remove(db, e, s)
 				if err != nil {
 					if err == ErrNoReplacement {

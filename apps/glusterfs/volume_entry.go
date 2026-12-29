@@ -388,20 +388,6 @@ func (v *VolumeEntry) tryAllocateBricks(
 	return
 }
 
-// checkDestroyVolumeFromHost returns an error if the volume may
-// not be destroyed at this time. Nil is returned if the volume
-// may be destroyed.
-func (v *VolumeEntry) checkDestroyVolumeFromHost(
-	executor executors.Executor, h string) error {
-
-	err := executor.VolumeDestroyCheck(h, v.Info.Name)
-	if _, ok := err.(*executors.VolumeDoesNotExistErr); ok {
-		logger.Warning("volume %v not present in gluster", v.Info.Id)
-		return nil
-	}
-	return err
-}
-
 func (v *VolumeEntry) destroyVolumeFromHost(
 	executor executors.Executor, h string) error {
 
@@ -418,40 +404,6 @@ func (v *VolumeEntry) destroyVolumeFromHost(
 			v.Info.Id, h, err)
 		return err
 	}
-}
-
-func (v *VolumeEntry) destroyGlusterVolume(
-	db wdb.RODB, executor executors.Executor) error {
-
-	hosts, err := v.hosts(db)
-	if err != nil {
-		return err
-	}
-	err = newTryOnHosts(hosts).run(func(h string) error {
-		return v.destroyVolumeFromHost(executor, h)
-	})
-	if err != nil {
-		logger.LogError("failed to delete volume in cleanup: %v", err)
-		return fmt.Errorf("failed to clean up volume: %v", v.Info.Id)
-	}
-	return nil
-}
-
-func (v *VolumeEntry) cleanupCreateVolume(db wdb.DB,
-	executor executors.Executor,
-	brick_entries []*BrickEntry) error {
-
-	if err := v.destroyGlusterVolume(db, executor); err != nil {
-		return err
-	}
-
-	// from a quick read its "safe" to unconditionally try to delete
-	// bricks. TODO: find out if that is true with functional tests
-	reclaimed, err := DestroyBricks(db, executor, brick_entries)
-	if err != nil {
-		logger.LogError("failed to destroy bricks during cleanup: %v", err)
-	}
-	return v.teardown(db, brick_entries, reclaimed)
 }
 
 func (v *VolumeEntry) createVolumeComponents(
@@ -539,29 +491,6 @@ func (v *VolumeEntry) saveCreateVolume(db wdb.DB,
 	return
 }
 
-func (v *VolumeEntry) deleteVolumeExec(db wdb.RODB,
-	executor executors.Executor,
-	brick_entries []*BrickEntry,
-	sshhost string) (map[string]bool, error) {
-
-	if err := v.checkDestroyVolumeFromHost(executor, sshhost); err != nil {
-		return nil, err
-	}
-	if err := v.destroyVolumeFromHost(executor, sshhost); err != nil {
-		logger.LogError("Unable to delete volume: %v", err)
-		return nil, err
-	}
-
-	// Destroy bricks
-	space_reclaimed, err := DestroyBricks(db, executor, brick_entries)
-	if err != nil {
-		logger.LogError("Unable to delete bricks: %v", err)
-		return nil, err
-	}
-
-	return space_reclaimed, nil
-}
-
 // teardown removes a volume and the volume's bricks from the database.
 // It updates related objects meta-data such as cluster contents and
 // device used/free sizes.
@@ -589,23 +518,6 @@ func (v *VolumeEntry) teardown(
 		}
 		return v.Delete(tx)
 	})
-}
-
-func (v *VolumeEntry) manageHostFromBricks(db wdb.DB,
-	brick_entries []*BrickEntry) (sshhost string, err error) {
-
-	err = db.View(func(tx *bolt.Tx) error {
-		for _, brick := range brick_entries {
-			node, err := NewNodeEntryFromId(tx, brick.Info.NodeId)
-			if err != nil {
-				return err
-			}
-			sshhost = node.ManageHostName()
-			return nil
-		}
-		return fmt.Errorf("Unable to get management host from bricks")
-	})
-	return
 }
 
 func (v *VolumeEntry) deleteVolumeComponents(

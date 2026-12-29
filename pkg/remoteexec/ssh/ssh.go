@@ -12,7 +12,6 @@ package ssh
 import (
 	"bytes"
 	"errors"
-	"io/ioutil"
 	"log"
 	"net"
 	"os"
@@ -35,7 +34,7 @@ type SshExec struct {
 }
 
 func getKeyFile(file string) (key ssh.Signer, err error) {
-	buf, err := ioutil.ReadFile(file)
+	buf, err := os.ReadFile(file)
 	if err != nil {
 		return
 	}

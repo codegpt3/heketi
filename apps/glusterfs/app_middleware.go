@@ -21,7 +21,7 @@ import (
 func (a *App) Auth(w http.ResponseWriter, r *http.Request, next http.HandlerFunc) {
 
 	// Value saved by the JWT middleware.
-	data := r.Context().Value("jwt")
+	data := r.Context().Value(middleware.JwtContextKey)
 
 	// Need to change from interface{} to the jwt.Token type
 	token := data.(*jwt.Token)

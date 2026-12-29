@@ -10,17 +10,13 @@
 package main
 
 import (
-	crand "crypto/rand"
 	"encoding/json"
 	"fmt"
-	"math/big"
-	"math/rand"
 	"net/http"
 	"os"
 	"os/signal"
 	"runtime"
 	"syscall"
-	"time"
 
 	"github.com/gorilla/mux"
 	"github.com/spf13/cobra"
@@ -42,8 +38,6 @@ var (
 	dbFile                       string
 	debugOutput                  bool
 	deleteAllBricksWithEmptyPath bool
-	dryRun                       bool
-	force                        bool
 	disableAuth                  bool
 	updateDbVolName              string
 )
@@ -226,7 +220,6 @@ var cleanupOperationsCmd = &cobra.Command{
 			os.Exit(1)
 		}
 
-		randSeed()
 		// option to not start the background node monitor?
 		// FIXME, this is a hacky way to disable this background activity
 		// c.GlusterFS.DisableMonitorGlusterNodes = true
@@ -276,7 +269,6 @@ var examineGlusterCmd = &cobra.Command{
 			os.Exit(1)
 		}
 
-		randSeed()
 		// option to not start the background node monitor?
 		// FIXME, this is a hacky way to disable this background activity
 		// c.GlusterFS.DisableMonitorGlusterNodes = true
@@ -325,7 +317,6 @@ var updateDbVolCmd = &cobra.Command{
 			os.Exit(1)
 		}
 
-		randSeed()
 		// require that the db only be opened in read-only mode
 		// since this is a "fix tool" we do not want this command
 		// making any changes to file we're trying to make more robust
@@ -472,18 +463,6 @@ func enableBackgroundTask(cfgDisable bool, envDisable string) bool {
 	return true
 }
 
-func randSeed() {
-	// from rand.Seed docs: "Seed values that have the same remainder when
-	// divided by 2^31-1 generate the same pseudo-random sequence."
-	max := big.NewInt(1<<31 - 1)
-	n, err := crand.Int(crand.Reader, max)
-	if err != nil {
-		rand.Seed(time.Now().UnixNano())
-	} else {
-		rand.Seed(n.Int64())
-	}
-}
-
 func main() {
 	if err := RootCmd.Execute(); err != nil {
 		fmt.Println(err)
@@ -494,9 +473,6 @@ func main() {
 	if configfile == "" {
 		return
 	}
-
-	// Seed PRNG
-	randSeed()
 
 	// Read configuration
 	options, err := config.ReadConfig(configfile)
@@ -577,7 +553,7 @@ func main() {
 	// Shutdown on CTRL-C signal
 	// For a better cleanup, we should shutdown the server and
 	signalch := make(chan os.Signal, 1)
-	signal.Notify(signalch, os.Interrupt, os.Kill, syscall.SIGINT, syscall.SIGTERM)
+	signal.Notify(signalch, os.Interrupt, syscall.SIGINT, syscall.SIGTERM)
 
 	// Create a channel to know if the server was unable to start
 	done := make(chan bool)

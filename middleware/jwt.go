@@ -31,6 +31,13 @@ var (
 	iatLeeway int64 = 120
 )
 
+// ContextKey is the type used for context keys set by this package.
+type ContextKey string
+
+// JwtContextKey is the context key under which the parsed jwt token is
+// stored for downstream handlers.
+const JwtContextKey ContextKey = "jwt"
+
 func init() {
 	if leeway, exists := os.LookupEnv("HEKETI_JWT_IAT_LEEWAY_SECONDS"); exists {
 		value, err := strconv.ParseUint(leeway, 10, 64)
@@ -188,7 +195,7 @@ func (j *JwtAuth) ServeHTTP(w http.ResponseWriter, r *http.Request, next http.Ha
 
 	// Store token in request for other middleware to access
 	ctx := r.Context()
-	ctx = context.WithValue(ctx, "jwt", token)
+	ctx = context.WithValue(ctx, JwtContextKey, token)
 	newR := r.WithContext(ctx)
 
 	// Everything passes call next middleware

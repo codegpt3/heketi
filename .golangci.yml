@@ -1,0 +1,39 @@
+version: "2"
+
+# Lint baseline for this fork.
+#
+# Enabled: govet, ineffassign, staticcheck (bug finding SA* checks only)
+# and unused. errcheck is intentionally not enabled yet: the inherited
+# code base has ~50 legacy unchecked error returns (logger methods that
+# return errors, unchecked defer/Close, a few unchecked db saves) which
+# need a dedicated cleanup pass. New code is still expected to check its
+# errors.
+
+linters:
+  default: none
+  enable:
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+  settings:
+    staticcheck:
+      # keep bug finding (SA*) checks; exclude style (ST*),
+      # simplification (S1*) and quickfix (QF*) suggestions for the
+      # legacy code base
+      checks:
+        - all
+        - -ST*
+        - -S1*
+        - -QF*
+  exclusions:
+    rules:
+      - path: _test\.go
+        linters:
+          - ineffassign
+          - staticcheck
+      # the "inline" analyzer reports false positives when the lint
+      # tool was built with a newer go toolchain than go.mod requires
+      - linters:
+          - govet
+        text: "^inline:"

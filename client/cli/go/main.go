@@ -20,7 +20,6 @@ var (
 	HEKETI_CLI_VERSION           = "(dev)"
 	stdout             io.Writer = os.Stdout
 	stderr             io.Writer = os.Stderr
-	version            bool
 )
 
 func main() {

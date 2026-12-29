@@ -19,7 +19,6 @@ import (
 
 var (
 	HEKETI_CLI_VERSION = "(dev)"
-	stderr             io.Writer
 	stdout             io.Writer
 	options            Options
 	version            bool
@@ -97,7 +96,6 @@ func initConfig() {
 }
 
 func NewHeketiCli(heketiVersion string, mstderr io.Writer, mstdout io.Writer) *cobra.Command {
-	stderr = mstderr
 	stdout = mstdout
 	HEKETI_CLI_VERSION = heketiVersion
 	return RootCmd
