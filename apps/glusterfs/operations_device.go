@@ -292,7 +292,9 @@ func (dro *DeviceRemoveOperation) CleanDone() error {
 			// child should have already been cleaned
 			return fmt.Errorf("device remove is still parent in clean done")
 		}
-		dro.op.Delete(tx)
+		if err := dro.op.Delete(tx); err != nil {
+			return err
+		}
 		return nil
 	})
 }

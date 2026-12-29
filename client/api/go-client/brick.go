@@ -54,7 +54,7 @@ func (c *Client) BrickEvict(id string, request *api.BrickEvictOptions) error {
 	if err != nil {
 		return err
 	}
-	defer r.Body.Close()
+	defer func() { _ = r.Body.Close() }()
 	if r.StatusCode != http.StatusAccepted {
 		return utils.GetErrorFromResponse(r)
 	}

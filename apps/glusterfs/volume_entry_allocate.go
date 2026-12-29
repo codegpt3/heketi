@@ -377,13 +377,15 @@ func (v *VolumeEntry) replaceBrickInVolume(db wdb.DB, executor executors.Executo
 
 	defer func() {
 		if e != nil {
-			db.Update(func(tx *bolt.Tx) error {
+			_ = db.Update(func(tx *bolt.Tx) error {
 				newDeviceEntry, err = NewDeviceEntryFromId(tx, newBrickEntry.Info.DeviceId)
 				if err != nil {
 					return err
 				}
 				newDeviceEntry.StorageFree(newBrickEntry.TotalSize())
-				newDeviceEntry.Save(tx)
+				if serr := newDeviceEntry.Save(tx); serr != nil {
+					return serr
+				}
 				return nil
 			})
 		}
@@ -409,7 +411,9 @@ func (v *VolumeEntry) replaceBrickInVolume(db wdb.DB, executor executors.Executo
 
 	defer func() {
 		if e != nil {
-			DestroyBricks(db, executor, brickEntries)
+			if _, derr := DestroyBricks(db, executor, brickEntries); derr != nil {
+				logger.Err(derr)
+			}
 		}
 	}()
 
@@ -500,9 +504,11 @@ func (v *VolumeEntry) allocBricks(
 		// Check the named return value 'err'
 		if e != nil {
 			logger.Debug("Error detected.  Cleaning up volume %v: Len(%v) ", v.Info.Id, len(brick_entries))
-			db.Update(func(tx *bolt.Tx) error {
+			_ = db.Update(func(tx *bolt.Tx) error {
 				for _, brick := range brick_entries {
-					brick.remove(tx, v)
+					if berr := brick.remove(tx, v); berr != nil {
+						return berr
+					}
 				}
 				return nil
 			})

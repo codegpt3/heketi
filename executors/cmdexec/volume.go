@@ -357,7 +357,11 @@ func (s *CmdExecutor) VolumeClone(host string, vcr *executors.VolumeCloneRequest
 	}
 
 	// we do not want activated snapshots sticking around
-	defer s.SnapshotDestroy(host, snap.Name)
+	defer func() {
+		if derr := s.SnapshotDestroy(host, snap.Name); derr != nil {
+			logger.Err(derr)
+		}
+	}()
 
 	scr := executors.SnapshotCloneRequest{
 		Snapshot: snap.Name,

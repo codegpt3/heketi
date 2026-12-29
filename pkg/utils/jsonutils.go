@@ -34,12 +34,12 @@ func jsonFromBody(r io.Reader, v interface{}) error {
 
 // Unmarshal JSON from request
 func GetJsonFromRequest(r *http.Request, v interface{}) error {
-	defer r.Body.Close()
+	defer func() { _ = r.Body.Close() }()
 	return jsonFromBody(r.Body, v)
 }
 
 // Unmarshal JSON from response
 func GetJsonFromResponse(r *http.Response, v interface{}) error {
-	defer r.Body.Close()
+	defer func() { _ = r.Body.Close() }()
 	return jsonFromBody(r.Body, v)
 }

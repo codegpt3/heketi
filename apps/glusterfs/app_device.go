@@ -94,7 +94,9 @@ func (a *App) DeviceAdd(w http.ResponseWriter, r *http.Request) {
 		// Setup garbage collector on error
 		defer func() {
 			if e != nil {
-				a.executor.DeviceTeardown(node.ManageHostName(), device.ToHandle())
+				if terr := a.executor.DeviceTeardown(node.ManageHostName(), device.ToHandle()); terr != nil {
+					logger.Err(terr)
+				}
 			}
 		}()
 
@@ -268,7 +270,9 @@ func (a *App) DeviceDelete(w http.ResponseWriter, r *http.Request) {
 			node.DeviceDelete(device.Info.Id)
 
 			// Save node
-			node.Save(tx)
+			if err := node.Save(tx); err != nil {
+				return err
+			}
 
 			// Delete device from db
 			err = device.Delete(tx)
@@ -484,7 +488,10 @@ func (a *App) DeviceSetTags(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return err
 		}
-		ApplyTags(device, msg)
+		if err := ApplyTags(device, msg); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return err
+		}
 		if err := device.Save(tx); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return err

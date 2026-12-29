@@ -181,7 +181,7 @@ func (c *Client) Hello() error {
 	if err != nil {
 		return err
 	}
-	defer r.Body.Close()
+	defer func() { _ = r.Body.Close() }()
 	if r.StatusCode != http.StatusOK {
 		return utils.GetErrorFromResponse(r)
 	}
@@ -256,8 +256,8 @@ func (c *Client) waitForResponseWithTimer(r *http.Response,
 			}
 			if r != nil {
 				//Read Response Body
-				io.ReadAll(r.Body)
-				r.Body.Close()
+				_, _ = io.ReadAll(r.Body)
+				_ = r.Body.Close()
 			}
 			time.Sleep(waitTime)
 		} else {
@@ -332,7 +332,7 @@ func (c *Client) retryOperationDo(req *http.Request) (*http.Response, error) {
 				// I don't like discarding error here, but I cant
 				// think of something better atm
 				b, _ := io.ReadAll(r.Body)
-				r.Body.Close()
+				_ = r.Body.Close()
 				r.Body = io.NopCloser(bytes.NewReader(b))
 			}
 			//sleep before continue

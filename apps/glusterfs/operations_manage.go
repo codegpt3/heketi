@@ -173,7 +173,9 @@ func runOperationAfterBuild(o Operation,
 
 		if rerr := o.Rollback(executor); rerr != nil {
 			logger.LogError("%v Rollback error: %v", label, rerr)
-			markFailedIfSupported(o)
+			if ferr := markFailedIfSupported(o); ferr != nil {
+				logger.Err(ferr)
+			}
 			return err
 		}
 

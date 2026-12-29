@@ -151,7 +151,7 @@ var topologyLoadCommand = &cobra.Command{
 		if err != nil {
 			return errors.New("Unable to open config file")
 		}
-		defer fp.Close()
+		defer func() { _ = fp.Close() }()
 		configParser := json.NewDecoder(fp)
 		var topology ConfigFile
 		if err = configParser.Decode(&topology); err != nil {
@@ -229,7 +229,10 @@ var topologyLoadCommand = &cobra.Command{
 
 							// Delete empty cluster
 							if err == nil && len(info.Nodes) == 0 && len(info.Volumes) == 0 {
-								heketi.ClusterDelete(clusterInfo.Id)
+								if err := heketi.ClusterDelete(clusterInfo.Id); err != nil {
+									fmt.Fprintf(os.Stderr, "Unable to delete empty cluster %v: %v\n",
+										clusterInfo.Id, err)
+								}
 							}
 						}()
 					}

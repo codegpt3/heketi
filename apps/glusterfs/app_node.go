@@ -118,8 +118,10 @@ func (a *App) NodeAdd(w http.ResponseWriter, r *http.Request) {
 		// Cleanup in case of failure
 		defer func() {
 			if e != nil {
-				a.db.Update(func(tx *bolt.Tx) error {
-					node.Deregister(tx)
+				_ = a.db.Update(func(tx *bolt.Tx) error {
+					if derr := node.Deregister(tx); derr != nil {
+						return derr
+					}
 					return nil
 				})
 			}
@@ -311,7 +313,9 @@ func (a *App) NodeDelete(w http.ResponseWriter, r *http.Request) {
 			}
 
 			// Remove hostnames
-			node.Deregister(tx)
+			if err := node.Deregister(tx); err != nil {
+				return err
+			}
 
 			// Delete node from db
 			err = node.Delete(tx)
@@ -471,7 +475,10 @@ func (a *App) NodeSetTags(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return err
 		}
-		ApplyTags(node, msg)
+		if err := ApplyTags(node, msg); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return err
+		}
 		if err := node.Save(tx); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return err

@@ -53,13 +53,13 @@ func (cl *CommandLogger) Error(c rex.Cmd, err error, where, out, errout string) 
 		cl.Success(c, where, out, errout)
 		return
 	}
-	cl.logger.LogError(
+	_ = cl.logger.LogError(
 		"Failed to run command [%v] on [%v]: Err[%v]: Stdout [%v]: Stderr [%v]",
 		c.String(), where, err, out, errout)
 }
 
 func (cl *CommandLogger) Timeout(c rex.Cmd, err error, where, out, errout string) {
-	cl.logger.LogError(
+	_ = cl.logger.LogError(
 		"Timeout on command [%v] on [%v]: Err[%v]: Stdout [%v]: Stderr [%v]",
 		c.String(), where, err, out, errout)
 }

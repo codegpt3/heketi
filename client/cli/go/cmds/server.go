@@ -90,7 +90,9 @@ func operationsInfoSummary() error {
 	}
 	opInfo, err := heketi.OperationsInfo()
 	if err == nil {
-		t.Execute(os.Stdout, opInfo)
+		if err := t.Execute(os.Stdout, opInfo); err != nil {
+			return err
+		}
 	}
 	return err
 }

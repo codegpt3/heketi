@@ -363,7 +363,9 @@ func MarkPendingOperationsStale(tx *bolt.Tx) error {
 		// don't bother updating ops that are already stale
 		if pop.Status != StaleOperation {
 			pop.Status = StaleOperation
-			pop.Save(tx)
+			if err := pop.Save(tx); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

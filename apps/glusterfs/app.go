@@ -662,7 +662,9 @@ func (a *App) Close() {
 	}
 
 	// Close the DB
-	a.db.Close()
+	if err := a.db.Close(); err != nil {
+		logger.Err(err)
+	}
 	logger.Info("Closed")
 }
 

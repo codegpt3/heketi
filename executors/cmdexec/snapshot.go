@@ -94,7 +94,11 @@ func (s *CmdExecutor) SnapshotCloneVolume(host string, vcr *executors.SnapshotCl
 	}
 
 	// we do not want activated snapshots sticking around
-	defer s.snapshotDeactivate(host, vcr.Snapshot)
+	defer func() {
+		if derr := s.snapshotDeactivate(host, vcr.Snapshot); derr != nil {
+			logger.Err(derr)
+		}
+	}()
 
 	type CliOutput struct {
 		OpRet     int                 `xml:"opRet"`
@@ -131,7 +135,9 @@ func (s *CmdExecutor) SnapshotCloneVolume(host string, vcr *executors.SnapshotCl
 	err = rex.AnyError(s.RemoteExecutor.ExecCommands(host, command,
 		s.GlusterCliExecTimeout()))
 	if err != nil {
-		s.VolumeDestroy(host, vcr.Volume)
+		if derr := s.VolumeDestroy(host, vcr.Volume); derr != nil {
+			logger.Err(derr)
+		}
 		return nil, fmt.Errorf("Unable to start volume %v, clone of snapshot %v: %v", vcr.Volume, vcr.Snapshot, err)
 	}
 

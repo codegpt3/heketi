@@ -109,7 +109,7 @@ func (h *HeketiMockTestServer) URL() string {
 
 // Close database and other services
 func (h *HeketiMockTestServer) Close() {
-	os.Remove(h.DbFile)
+	_ = os.Remove(h.DbFile)
 	h.App.Close()
 	h.Ts.Close()
 }
@@ -120,7 +120,9 @@ func (h *HeketiMockTestServer) setupHeketiServer(
 	godbc.Require(h.App != nil)
 
 	router := mux.NewRouter()
-	h.App.SetRoutes(router)
+	if err := h.App.SetRoutes(router); err != nil {
+		panic(err)
+	}
 	n := negroni.New()
 
 	// Add authentication

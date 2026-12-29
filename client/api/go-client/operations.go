@@ -136,7 +136,7 @@ func (c *Client) PendingOperationCleanUp(
 	if err != nil {
 		return err
 	}
-	defer r.Body.Close()
+	defer func() { _ = r.Body.Close() }()
 	switch r.StatusCode {
 	case http.StatusAccepted: // expected
 	case http.StatusOK:

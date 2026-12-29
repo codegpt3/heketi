@@ -45,7 +45,7 @@ var RootCmd = &cobra.Command{
 		if version {
 			fmt.Printf("heketi-cli %v\n", HEKETI_CLI_VERSION)
 		} else {
-			cmd.Usage()
+			_ = cmd.Usage()
 		}
 	},
 }

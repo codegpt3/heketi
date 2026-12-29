@@ -218,7 +218,12 @@ func DbDump(jsonfile string, dbfile string) error {
 		if err != nil {
 			return fmt.Errorf("Could not create json file: %v", err.Error())
 		}
-		defer fp.Close()
+		defer func() {
+			if cerr := fp.Close(); cerr != nil {
+				fmt.Fprintf(os.Stderr, "WARNING: db dump file %v may be incomplete: %v\n",
+					jsonfile, cerr)
+			}
+		}()
 	}
 
 	db, err := OpenDB(dbfile, false)
@@ -249,7 +254,7 @@ func DbCreate(jsonfile string, dbfile string) error {
 	if err != nil {
 		return fmt.Errorf("Could not open input file: %v", err.Error())
 	}
-	defer fp.Close()
+	defer func() { _ = fp.Close() }()
 
 	dbParser := json.NewDecoder(fp)
 	if err = dbParser.Decode(&dump); err != nil {
@@ -269,7 +274,12 @@ func DbCreate(jsonfile string, dbfile string) error {
 	if err != nil {
 		return fmt.Errorf("Could not open db file: %v", err.Error())
 	}
-	defer dbhandle.Close()
+	defer func() {
+		if cerr := dbhandle.Close(); cerr != nil {
+			fmt.Fprintf(os.Stderr, "WARNING: database %v may be incomplete: %v\n",
+				dbfile, cerr)
+		}
+	}()
 
 	err = dbhandle.Update(func(tx *bolt.Tx) error {
 		return initializeBuckets(tx)

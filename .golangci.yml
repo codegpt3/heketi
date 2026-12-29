@@ -2,21 +2,28 @@ version: "2"
 
 # Lint baseline for this fork.
 #
-# Enabled: govet, ineffassign, staticcheck (bug finding SA* checks only)
-# and unused. errcheck is intentionally not enabled yet: the inherited
-# code base has ~50 legacy unchecked error returns (logger methods that
-# return errors, unchecked defer/Close, a few unchecked db saves) which
-# need a dedicated cleanup pass. New code is still expected to check its
-# errors.
+# Enabled: govet, errcheck, ineffassign, staticcheck (bug finding SA*
+# checks only) and unused.
 
 linters:
   default: none
   enable:
+    - errcheck
     - govet
     - ineffassign
     - staticcheck
     - unused
   settings:
+    errcheck:
+      exclude-functions:
+        # the project logger historically returns an error from its
+        # methods; callers are not expected to handle logging failures
+        - (*github.com/heketi/heketi/v10/pkg/logging.Logger).Err
+        - (*github.com/heketi/heketi/v10/pkg/logging.Logger).LogError
+        - (*github.com/heketi/heketi/v10/pkg/logging.Logger).WarnErr
+        # stdout writes from the cli cannot be meaningfully handled
+        - fmt.Fprintf
+        - fmt.Fprint
     staticcheck:
       # keep bug finding (SA*) checks; exclude style (ST*),
       # simplification (S1*) and quickfix (QF*) suggestions for the
@@ -30,6 +37,7 @@ linters:
     rules:
       - path: _test\.go
         linters:
+          - errcheck
           - ineffassign
           - staticcheck
       # the "inline" analyzer reports false positives when the lint

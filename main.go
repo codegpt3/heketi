@@ -90,7 +90,9 @@ var importdbCmd = &cobra.Command{
 			os.Exit(1)
 		}
 		if debugOutput {
-			glusterfs.SetLogLevel("debug")
+			if err := glusterfs.SetLogLevel("debug"); err != nil {
+				fmt.Fprintln(os.Stderr, "Unable to set log level:", err)
+			}
 		}
 		err := glusterfs.DbCreate(jsonFile, dbFile)
 		if err != nil {
@@ -117,7 +119,9 @@ var exportdbCmd = &cobra.Command{
 			os.Exit(1)
 		}
 		if debugOutput {
-			glusterfs.SetLogLevel("debug")
+			if err := glusterfs.SetLogLevel("debug"); err != nil {
+				fmt.Fprintln(os.Stderr, "Unable to set log level:", err)
+			}
 		}
 		err := glusterfs.DbDump(jsonFile, dbFile)
 		if err != nil {
@@ -140,7 +144,9 @@ var checkdbCmd = &cobra.Command{
 			os.Exit(1)
 		}
 		if debugOutput {
-			glusterfs.SetLogLevel("debug")
+			if err := glusterfs.SetLogLevel("debug"); err != nil {
+				fmt.Fprintln(os.Stderr, "Unable to set log level:", err)
+			}
 		}
 		err := glusterfs.DbCheck(dbFile)
 		if err != nil {
@@ -185,7 +191,9 @@ var deleteBricksWithEmptyPath = &cobra.Command{
 			os.Exit(1)
 		}
 		if debugOutput {
-			glusterfs.SetLogLevel("debug")
+			if err := glusterfs.SetLogLevel("debug"); err != nil {
+				fmt.Fprintln(os.Stderr, "Unable to set log level:", err)
+			}
 		}
 		db, err := glusterfs.OpenDB(dbFile, false)
 		if err != nil {
@@ -535,7 +543,10 @@ func main() {
 
 	adminss := admin.New()
 	n.Use(adminss)
-	adminss.SetRoutes(heketiRouter)
+	if err := adminss.SetRoutes(heketiRouter); err != nil {
+		fmt.Fprintln(os.Stderr, "ERROR: unable to set admin routes:", err)
+		os.Exit(1)
+	}
 	if err := adminss.SetString(options.DefaultState); err != nil {
 		fmt.Fprintln(os.Stderr, "ERROR: unable to set admin state:", err)
 		os.Exit(1)

@@ -127,7 +127,9 @@ func (s *CmdExecutor) BrickCreate(host string,
 	err := rex.AnyError(s.RemoteExecutor.ExecCommands(host, rex.ToCmds(commands), 10))
 	if err != nil {
 		// Cleanup
-		s.BrickDestroy(host, brick)
+		if _, derr := s.BrickDestroy(host, brick); derr != nil {
+			logger.Warning("Unable to destroy brick during cleanup: %v", derr)
+		}
 		return nil, err
 	}
 

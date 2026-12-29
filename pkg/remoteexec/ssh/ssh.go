@@ -140,7 +140,7 @@ func (s *SshExec) ExecCommands(
 		s.logger.Warning("Failed to create SSH connection to %v: %v", host, err)
 		return nil, err
 	}
-	defer client.Close()
+	defer func() { _ = client.Close() }()
 
 	// Execute each command
 	for index, cmd := range commands {
@@ -151,7 +151,7 @@ func (s *SshExec) ExecCommands(
 			s.logger.LogError("Unable to create SSH session: %v", err)
 			return nil, err
 		}
-		defer session.Close()
+		defer func() { _ = session.Close() }()
 
 		// Create a buffer to trap session output
 		var b bytes.Buffer

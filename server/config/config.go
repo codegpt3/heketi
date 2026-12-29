@@ -53,6 +53,6 @@ func ReadConfig(configfile string) (config *Config, e error) {
 			e.Error())
 		return
 	}
-	defer fp.Close()
+	defer func() { _ = fp.Close() }()
 	return ParseConfig(fp)
 }

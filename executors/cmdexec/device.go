@@ -70,7 +70,9 @@ func (s *CmdExecutor) DeviceSetup(host, device, vgid string, destroy bool) (d *e
 	// Create a cleanup function if anything fails
 	defer func() {
 		if e != nil {
-			s.DeviceTeardown(host, executors.SimpleDeviceVgHandle(device, vgid))
+			if terr := s.DeviceTeardown(host, executors.SimpleDeviceVgHandle(device, vgid)); terr != nil {
+				logger.Err(terr)
+			}
 		}
 	}()
 
@@ -188,9 +190,10 @@ func (s *CmdExecutor) DeviceForget(host string, dh *executors.DeviceVgHandle) er
 		return err
 	}
 	paths := handlePaths(dh)
-	s.removeDeviceMountPoint(host, dh.VgId)
-	s.removeDevice(host, paths[0], dh.VgId)
-	return nil
+	if err := s.removeDeviceMountPoint(host, dh.VgId); err != nil {
+		return err
+	}
+	return s.removeDevice(host, paths[0], dh.VgId)
 }
 
 func (s *CmdExecutor) removeDevice(host, device, vgid string) error {

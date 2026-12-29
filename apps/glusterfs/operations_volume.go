@@ -140,7 +140,9 @@ func (vc *VolumeCreateOperation) Finalize() error {
 			return e
 		}
 
-		vc.op.Delete(tx)
+		if err := vc.op.Delete(tx); err != nil {
+			return err
+		}
 		return nil
 	})
 }
@@ -302,7 +304,9 @@ func (ve *VolumeExpandOperation) Finalize() error {
 			return e
 		}
 
-		ve.op.Delete(tx)
+		if err := ve.op.Delete(tx); err != nil {
+			return err
+		}
 		return nil
 	})
 }
@@ -494,7 +498,9 @@ func (vdel *VolumeDeleteOperation) Rollback(executor executors.Executor) error {
 			return err
 		}
 
-		vdel.op.Delete(tx)
+		if err := vdel.op.Delete(tx); err != nil {
+			return err
+		}
 		return nil
 	})
 }
@@ -644,7 +650,9 @@ func (vc *VolumeCloneOperation) Rollback(executor executors.Executor) error {
 		// to a higher level. This can easiest be done when the
 		// advanced Snapshot*() operations are available.
 
-		vc.op.Delete(tx)
+		if err := vc.op.Delete(tx); err != nil {
+			return err
+		}
 		return nil
 	})
 }
@@ -663,15 +671,21 @@ func (vc *VolumeCloneOperation) Finalize() error {
 		// finalize the new bricks
 		for _, b := range vc.bricks {
 			vc.op.FinalizeBrick(b)
-			b.Save(tx)
+			if err := b.Save(tx); err != nil {
+				return err
+			}
 		}
 		// the DeviceEntry of each brick was updated too
 		for _, d := range vc.devices {
 			// because the bricks are cloned, they do not take extra space
-			d.Save(tx)
+			if err := d.Save(tx); err != nil {
+				return err
+			}
 		}
 
-		vc.op.Delete(tx)
+		if err := vc.op.Delete(tx); err != nil {
+			return err
+		}
 		return nil
 	})
 }

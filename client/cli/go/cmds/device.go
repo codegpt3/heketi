@@ -361,12 +361,13 @@ func syncDevicesWithClusterId(heketi *client.Client, clusterId string) error {
 				for _, device := range thisNode.DevicesInfo {
 					fmt.Fprintf(stdout, "Now resyncing device %v..\n", device.Id)
 					// Call DeviceResync from Heketi
-					heketi.DeviceResync(device.Id)
-					if err == nil {
+					if err := heketi.DeviceResync(device.Id); err == nil {
 						fmt.Fprintf(stdout, "Device %v (node %v) in cluster %v updated\n",
 							device.Id,
 							thisNode.Id,
 							thisCluster.Id)
+					} else {
+						return errors.New("Unable to resync device " + device.Id + ": " + err.Error())
 					}
 				}
 			}

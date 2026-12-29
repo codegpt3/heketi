@@ -36,10 +36,10 @@ type Taggable interface {
 // tags on the object accordingly. This api has been designed
 // such that in the future we could support add/exclusive-add/
 // delete for individual keys.
-func ApplyTags(t Taggable, req api.TagsChangeRequest) {
+func ApplyTags(t Taggable, req api.TagsChangeRequest) error {
 	switch req.Change {
 	case api.SetTags:
-		t.SetTags(req.Tags)
+		return t.SetTags(req.Tags)
 	case api.UpdateTags:
 		newTags := t.AllTags()
 		if newTags == nil {
@@ -48,7 +48,7 @@ func ApplyTags(t Taggable, req api.TagsChangeRequest) {
 		for k, v := range req.Tags {
 			newTags[k] = v
 		}
-		t.SetTags(newTags)
+		return t.SetTags(newTags)
 	case api.DeleteTags:
 		newTags := t.AllTags()
 		if newTags == nil {
@@ -57,8 +57,9 @@ func ApplyTags(t Taggable, req api.TagsChangeRequest) {
 		for k := range req.Tags {
 			delete(newTags, k)
 		}
-		t.SetTags(newTags)
+		return t.SetTags(newTags)
 	}
+	return nil
 }
 
 // MergeTags combines all the tags from the taggable items in the

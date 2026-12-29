@@ -36,7 +36,7 @@ func getResponse(r *http.Response, max int64) (string, error) {
 		max = r.ContentLength
 	}
 	body, err := io.ReadAll(io.LimitReader(r.Body, max))
-	defer r.Body.Close()
+	defer func() { _ = r.Body.Close() }()
 	if err != nil {
 		return "", err
 	}
