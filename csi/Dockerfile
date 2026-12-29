@@ -21,6 +21,7 @@ FROM rockylinux:9-minimal
 
 RUN microdnf -y update && \
     microdnf -y install glusterfs-fuse ca-certificates && \
+    microdnf -y remove runc containers-common || true && \
     microdnf clean all
 
 COPY --from=build /heketi-csi-driver /usr/bin/heketi-csi-driver
