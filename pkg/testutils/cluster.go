@@ -179,12 +179,6 @@ func (ce *ClusterEnv) VolumeTeardown(t *testing.T) {
 		clusterInfo, err := heketi.ClusterInfo(cluster)
 		tests.Assert(t, err == nil, "expected err == nil, got:", err)
 
-		// Delete block volumes in this cluster
-		for _, bv := range clusterInfo.BlockVolumes {
-			err := heketi.BlockVolumeDelete(bv)
-			tests.Assert(t, err == nil, "expected err == nil, got:", err)
-		}
-
 		// Delete volumes in this cluster
 		for _, volume := range clusterInfo.Volumes {
 			err := heketi.VolumeDelete(volume)
@@ -232,12 +226,6 @@ func (ce *ClusterEnv) Teardown(t *testing.T) {
 	for _, cluster := range clusters.Clusters {
 		clusterInfo, err := heketi.ClusterInfo(cluster)
 		tests.Assert(t, err == nil, "expected err == nil, got:", err)
-
-		// Delete block volumes in this cluster
-		for _, bv := range clusterInfo.BlockVolumes {
-			err := heketi.BlockVolumeDelete(bv)
-			tests.Assert(t, err == nil, "expected err == nil, got:", err)
-		}
 
 		// Delete volumes in this cluster
 		for _, volume := range clusterInfo.Volumes {

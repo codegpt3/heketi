@@ -98,11 +98,6 @@ func setWithEnvVariables(config *CmdConfig) {
 		}
 	}
 
-	env = os.Getenv("HEKETI_BLOCK_VOLUME_DEFAULT_PREALLOC")
-	if env != "" {
-		config.BlockVolumePrealloc = env
-	}
-
 	env = os.Getenv("HEKETI_LVM_WRAPPER")
 	if env != "" {
 		config.LVMWrapper = env
@@ -217,20 +212,6 @@ func (c *CmdExecutor) XfsSu() int {
 
 func (c *CmdExecutor) DebugUmountFailures() bool {
 	return c.config.DebugUmountFailures
-}
-
-func (c *CmdExecutor) BlockVolumeDefaultPrealloc() string {
-	defaultValue := "full"
-	if c.config.BlockVolumePrealloc == "" {
-		return defaultValue
-	}
-	if !preallocRe.MatchString(c.config.BlockVolumePrealloc) {
-		logger.Warning(
-			"invalid value for prealloc option [%v], using default",
-			c.config.BlockVolumePrealloc)
-		return defaultValue
-	}
-	return c.config.BlockVolumePrealloc
 }
 
 func (c *CmdExecutor) LVMWrapper() string {

@@ -33,38 +33,6 @@ func ListCompleteVolumes(tx *bolt.Tx) ([]string, error) {
 	return removeKeysFromList(v, p), nil
 }
 
-// ListCompleteBlockVolumes returns a list of block volume ID strings for
-// block volumes that are not pending.
-func ListCompleteBlockVolumes(tx *bolt.Tx) ([]string, error) {
-	p, err := MapPendingBlockVolumes(tx)
-	if err != nil {
-		return []string{}, err
-	}
-	v, err := BlockVolumeList(tx)
-	if err != nil {
-		return []string{}, err
-	}
-	if len(p) == 0 {
-		// avoid extra copy loop
-		return v, nil
-	}
-	return removeKeysFromList(v, p), nil
-}
-
-// UpdateVolumeInfoComplete updates the given VolumeInfoResponse object so
-// that it only contains references to complete block volumes.
-func UpdateVolumeInfoComplete(tx *bolt.Tx, vi *api.VolumeInfoResponse) error {
-	pblk, err := MapPendingBlockVolumes(tx)
-	if err != nil {
-		return err
-	}
-
-	if len(pblk) > 0 {
-		vi.BlockInfo.BlockVolumes = removeKeysFromList(vi.BlockInfo.BlockVolumes, pblk)
-	}
-	return nil
-}
-
 // UpdateClusterInfoComplete updates the given ClusterInfoResponse object so
 // that it only contains references to complete volumes, etc.
 func UpdateClusterInfoComplete(tx *bolt.Tx, ci *api.ClusterInfoResponse) error {
@@ -72,16 +40,9 @@ func UpdateClusterInfoComplete(tx *bolt.Tx, ci *api.ClusterInfoResponse) error {
 	if err != nil {
 		return err
 	}
-	pblk, err := MapPendingBlockVolumes(tx)
-	if err != nil {
-		return err
-	}
 
 	if len(pvol) > 0 {
 		ci.Volumes = removeKeysFromList(ci.Volumes, pvol)
-	}
-	if len(pblk) > 0 {
-		ci.BlockVolumes = removeKeysFromList(ci.BlockVolumes, pblk)
 	}
 	return nil
 }
@@ -96,17 +57,6 @@ func MapPendingVolumes(tx *bolt.Tx) (map[string]string, error) {
 			(t == OperationDeleteVolume && c == OpDeleteVolume) ||
 			(t == OperationCreateBlockVolume && c == OpAddVolume) ||
 			(t == OperationCloneVolume && c == OpAddVolumeClone))
-	})
-}
-
-// MapPendingBlockVolumes returns a map of block-volume-id to pending-op-id or
-// an error if the db cannot be read.
-func MapPendingBlockVolumes(tx *bolt.Tx) (map[string]string, error) {
-	return mapPendingItems(tx, func(op *PendingOperationEntry, a PendingOperationAction) bool {
-		t := op.Type
-		c := a.Change
-		return ((t == OperationCreateBlockVolume && c == OpAddBlockVolume) ||
-			(t == OperationDeleteBlockVolume && c == OpDeleteBlockVolume))
 	})
 }
 

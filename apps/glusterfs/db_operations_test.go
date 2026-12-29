@@ -10,7 +10,9 @@
 package glusterfs
 
 import (
+	"fmt"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/boltdb/bolt"
@@ -259,22 +261,6 @@ func TestDbDumpInternal(t *testing.T) {
 		tests.Assert(t, len(db.BlockVolumes) == 0)
 		tests.Assert(t, len(db.PendingOperations) == 0)
 	})
-	t.Run("withBlockVolumes", func(t *testing.T) {
-		req := &api.BlockVolumeCreateRequest{}
-		req.Size = 100
-		v := NewBlockVolumeEntryFromRequest(req)
-		err := v.Create(app.db, app.executor)
-		tests.Assert(t, err == nil, "expected err == nil, got:", err)
-
-		db, err := dbDumpInternal(app.db)
-		tests.Assert(t, err == nil, "expected err == nil, got:", err)
-		tests.Assert(t, len(db.Clusters) == 1)
-		tests.Assert(t, len(db.Nodes) == 3)
-		tests.Assert(t, len(db.Devices) == 3)
-		tests.Assert(t, len(db.Volumes) == 6)
-		tests.Assert(t, len(db.BlockVolumes) == 1)
-		tests.Assert(t, len(db.PendingOperations) == 0)
-	})
 	t.Run("withPending", func(t *testing.T) {
 		req := &api.VolumeCreateRequest{}
 		req.Size = 1
@@ -288,8 +274,8 @@ func TestDbDumpInternal(t *testing.T) {
 		tests.Assert(t, len(db.Clusters) == 1)
 		tests.Assert(t, len(db.Nodes) == 3)
 		tests.Assert(t, len(db.Devices) == 3)
-		tests.Assert(t, len(db.Volumes) == 7)
-		tests.Assert(t, len(db.BlockVolumes) == 1)
+		tests.Assert(t, len(db.Volumes) == 6)
+		tests.Assert(t, len(db.BlockVolumes) == 0)
 		tests.Assert(t, len(db.PendingOperations) == 1)
 	})
 }
@@ -315,12 +301,6 @@ func TestDbDumpFileRoundTrip(t *testing.T) {
 	err = v.Create(app.db, app.executor)
 	tests.Assert(t, err == nil, "expected err == nil, got:", err)
 
-	breq := &api.BlockVolumeCreateRequest{}
-	breq.Size = 100
-	bv := NewBlockVolumeEntryFromRequest(breq)
-	err = bv.Create(app.db, app.executor)
-	tests.Assert(t, err == nil, "expected err == nil, got:", err)
-
 	app.Close()
 
 	tmpJson := tests.Tempfile()
@@ -341,7 +321,51 @@ func TestDbDumpFileRoundTrip(t *testing.T) {
 	tests.Assert(t, len(db.Clusters) == 1)
 	tests.Assert(t, len(db.Nodes) == 3)
 	tests.Assert(t, len(db.Devices) == 3)
-	tests.Assert(t, len(db.Volumes) == 2)
-	tests.Assert(t, len(db.BlockVolumes) == 1)
+	tests.Assert(t, len(db.Volumes) == 1)
+	tests.Assert(t, len(db.BlockVolumes) == 0)
 	tests.Assert(t, len(db.PendingOperations) == 0)
+}
+
+func TestDbCreateRefusesBlockVolumeEntries(t *testing.T) {
+	tmpjson := tests.Tempfile()
+	defer os.Remove(tmpjson)
+	tmpdb := tests.Tempfile() + ".newdb"
+	defer os.Remove(tmpdb)
+
+	fp, err := os.OpenFile(tmpjson, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0600)
+	tests.Assert(t, err == nil, "expected err == nil, got:", err)
+	_, err = fp.WriteString(`{"blockvolumeentries":{"deadbeef":{"id":"deadbeef"}}}`)
+	tests.Assert(t, err == nil, "expected err == nil, got:", err)
+	err = fp.Close()
+	tests.Assert(t, err == nil, "expected err == nil, got:", err)
+
+	err = DbCreate(tmpjson, tmpdb)
+	tests.Assert(t, err != nil, "expected err != nil, got:", err)
+	tests.Assert(t, strings.Contains(err.Error(), "block volume"),
+		"expected error to mention block volumes, got:", err)
+}
+
+func TestAppRefusesDbWithBlockVolumes(t *testing.T) {
+	tmpfile := tests.Tempfile()
+	defer os.Remove(tmpfile)
+
+	app := NewTestApp(tmpfile)
+	defer app.Close()
+
+	// an empty BLOCKVOLUME bucket is fine
+	err := app.assertNoBlockVolumes()
+	tests.Assert(t, err == nil, "expected err == nil, got:", err)
+
+	// a db that still contains block volume entries must be refused
+	err = app.db.Update(func(tx *bolt.Tx) error {
+		b := tx.Bucket([]byte(BOLTDB_BUCKET_BLOCKVOLUME))
+		if b == nil {
+			return fmt.Errorf("expected %v bucket to exist", BOLTDB_BUCKET_BLOCKVOLUME)
+		}
+		return b.Put([]byte("deadbeef"), []byte(`{"id":"deadbeef"}`))
+	})
+	tests.Assert(t, err == nil, "expected err == nil, got:", err)
+
+	err = app.assertNoBlockVolumes()
+	tests.Assert(t, err != nil, "expected err != nil, got:", err)
 }

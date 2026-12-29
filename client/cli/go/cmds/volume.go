@@ -38,7 +38,6 @@ var (
 	kubePvEndpoint       string
 	kubePv               bool
 	glusterVolumeOptions string
-	block                bool
 )
 
 func init() {
@@ -48,9 +47,6 @@ func init() {
 	volumeCommand.AddCommand(volumeExpandCommand)
 	volumeCommand.AddCommand(volumeInfoCommand)
 	volumeCommand.AddCommand(volumeListCommand)
-	volumeCommand.AddCommand(volumeBlockHostingRestrictionCommand)
-	volumeBlockHostingRestrictionCommand.AddCommand(volumeBlockHostingRestrictionUnlockCommand)
-	volumeBlockHostingRestrictionCommand.AddCommand(volumeBlockHostingRestrictionLockCommand)
 	volumeCommand.AddCommand(volumeEndpointCommand)
 	volumeEndpointCommand.AddCommand(volumeEndpointPatchCommand)
 
@@ -97,15 +93,11 @@ func init() {
 		"\n\tAmount in GiB to add to the volume")
 	volumeExpandCommand.Flags().StringVar(&id, "volume", "",
 		"\n\tId of volume to expand")
-	volumeCreateCommand.Flags().BoolVar(&block, "block", false,
-		"\n\tOptional: Create a block-hosting volume. Intended to host"+
-			"\n\tloopback files to be exported as block devices.")
 	volumeCreateCommand.SilenceUsage = true
 	volumeDeleteCommand.SilenceUsage = true
 	volumeExpandCommand.SilenceUsage = true
 	volumeInfoCommand.SilenceUsage = true
 	volumeListCommand.SilenceUsage = true
-	volumeBlockHostingRestrictionCommand.SilenceUsage = true
 	volumeEndpointCommand.SilenceUsage = true
 	volumeEndpointPatchCommand.SilenceUsage = true
 
@@ -167,8 +159,6 @@ var volumeCreateCommand = &cobra.Command{
 		req.Durability.Replicate.Replica = replica
 		req.Durability.Disperse.Data = disperseData
 		req.Durability.Disperse.Redundancy = redundancy
-		req.Block = block
-
 		// Check clusters
 		if clusters != "" {
 			req.Clusters = strings.Split(clusters, ",")
@@ -332,106 +322,6 @@ var volumeExpandCommand = &cobra.Command{
 	},
 }
 
-var volumeBlockHostingRestrictionCommand = &cobra.Command{
-	Use:   "set-block-hosting-restriction",
-	Short: "set volume's block hosting restriction",
-	Long:  "set volume's block hosting restriction",
-}
-
-var volumeBlockHostingRestrictionLockCommand = &cobra.Command{
-	Use:   "locked",
-	Short: "restrict creation of block volumes on block hosting volume",
-	Long:  "restrict creation of block volumes on block hosting volume",
-	Example: ` * Restrict creation of block volumes on the volume
-    $ heketi-cli volume set-block-hosting-restriction locked 60d46d518074b13a04ce1022c8c7193c
-`,
-	RunE: func(cmd *cobra.Command, args []string) error {
-		s := cmd.Flags().Args()
-
-		//ensure proper number of args
-		if len(s) < 1 {
-			return errors.New("Volume id missing")
-		}
-
-		//set volumeId
-		volumeID := cmd.Flags().Arg(0)
-
-		// Create request
-		req := &api.VolumeBlockRestrictionRequest{}
-		req.Restriction = api.Locked
-
-		// Create client
-		heketi, err := newHeketiClient()
-		if err != nil {
-			return err
-		}
-
-		// Set the flag
-		volume, err := heketi.VolumeSetBlockRestriction(volumeID, req)
-		if err != nil {
-			return err
-		}
-
-		if options.Json {
-			data, err := json.Marshal(volume)
-			if err != nil {
-				return err
-			}
-			fmt.Fprintf(stdout, string(data))
-		} else {
-			printVolumeInfo(volume)
-		}
-		return nil
-	},
-}
-
-var volumeBlockHostingRestrictionUnlockCommand = &cobra.Command{
-	Use:   "unlocked",
-	Short: "allow creation of block volumes on block hosting volume",
-	Long:  "allow creation of block volumes on block hosting volume",
-	Example: ` * Allow creation of block volumes on the volume
-    $ heketi-cli volume set-block-hosting-restriction unlocked 60d46d518074b13a04ce1022c8c7193c
-`,
-	RunE: func(cmd *cobra.Command, args []string) error {
-		s := cmd.Flags().Args()
-
-		//ensure proper number of args
-		if len(s) < 1 {
-			return errors.New("Volume id missing")
-		}
-
-		//set volumeId
-		volumeID := cmd.Flags().Arg(0)
-
-		// Create request
-		req := &api.VolumeBlockRestrictionRequest{}
-		req.Restriction = api.Unrestricted
-
-		// Create client
-		heketi, err := newHeketiClient()
-		if err != nil {
-			return err
-		}
-
-		// Set the flag
-		volume, err := heketi.VolumeSetBlockRestriction(volumeID, req)
-		if err != nil {
-			return err
-		}
-
-		if options.Json {
-			data, err := json.Marshal(volume)
-			if err != nil {
-				return err
-			}
-			fmt.Fprintf(stdout, string(data))
-		} else {
-			printVolumeInfo(volume)
-		}
-		return nil
-	},
-}
-
 var volumeInfoCommand = &cobra.Command{
 	Use:     "info",
 	Short:   "Retrieves information about the volume",
@@ -481,10 +371,6 @@ Cluster Id: {{.Cluster}}
 Mount: {{.Mount.GlusterFS.MountPoint}}
 Mount Options: {{ range $k, $v := .Mount.GlusterFS.Options }}{{$k}}={{$v}}{{ end }}
 Block: {{.Block}}
-Free Size: {{.BlockInfo.FreeSize}}
-Reserved Size: {{.BlockInfo.ReservedSize}}
-Block Hosting Restriction: {{.BlockInfo.Restriction}}
-Block Volumes: {{.BlockInfo.BlockVolumes}}
 Durability Type: {{.Durability.Type}}
 Distribute Count: {{ . | distributeCount }}
 {{- if eq .Durability.Type "replicate" }}

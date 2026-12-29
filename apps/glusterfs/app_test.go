@@ -183,21 +183,11 @@ func TestAppBlockSettings(t *testing.T) {
 		Executor:  "crazyexec",
 		Allocator: "simple",
 		DBfile:    "/path/to/nonexistent/heketi.db",
-		// this comment should make gofmt happy in versions >= 1.11 and <= 1.10
-		CreateBlockHostingVolumes: true,
-		BlockHostingVolumeSize:    500,
 	}
-
-	blockauto, blocksize := CreateBlockHostingVolumes, BlockHostingVolumeSize
-	defer func() {
-		CreateBlockHostingVolumes, BlockHostingVolumeSize = blockauto, blocksize
-	}()
 
 	app, _ := NewApp(conf)
 	defer app.Close()
 	tests.Assert(t, app != nil)
 	tests.Assert(t, app.conf.Executor == "mock")
 	tests.Assert(t, app.conf.DBfile == dbfile)
-	tests.Assert(t, CreateBlockHostingVolumes == true)
-	tests.Assert(t, BlockHostingVolumeSize == 500)
 }

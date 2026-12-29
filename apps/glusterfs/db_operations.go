@@ -27,7 +27,7 @@ func dbDumpInternal(db wdb.DB) (Db, error) {
 	brickEntryList := make(map[string]BrickEntry, 0)
 	nodeEntryList := make(map[string]NodeEntry, 0)
 	deviceEntryList := make(map[string]DeviceEntry, 0)
-	blockvolEntryList := make(map[string]BlockVolumeEntry, 0)
+	blockvolEntryList := make(map[string]json.RawMessage, 0)
 	dbattributeEntryList := make(map[string]DbAttributeEntry, 0)
 	pendingOpEntryList := make(map[string]PendingOperationEntry, 0)
 
@@ -131,22 +131,19 @@ func dbDumpInternal(db wdb.DB) (Db, error) {
 		}
 
 		if b := tx.Bucket([]byte(BOLTDB_BUCKET_BLOCKVOLUME)); b == nil {
-			logger.Warning("unable to find block volume bucket... skipping")
+			logger.Debug("unable to find block volume bucket... skipping")
 		} else {
-			// BlockVolume Bucket
+			// Block volume support has been removed. Keep exporting the raw
+			// entries so that data is not silently dropped and so that the
+			// import path can refuse the file with an actionable error.
 			logger.Debug("blockvolume bucket")
-			blockvolumes, err := BlockVolumeList(tx)
+			err := b.ForEach(func(k, v []byte) error {
+				logger.Debug("adding raw blockvolume entry %v", string(k))
+				blockvolEntryList[string(k)] = json.RawMessage(v)
+				return nil
+			})
 			if err != nil {
 				return err
-			}
-
-			for _, blockvolume := range blockvolumes {
-				logger.Debug("adding blockvolume entry %v", blockvolume)
-				blockvolEntry, err := NewBlockVolumeEntryFromId(tx, blockvolume)
-				if err != nil {
-					return err
-				}
-				blockvolEntryList[blockvolEntry.Info.Id] = *blockvolEntry
 			}
 		}
 
@@ -338,12 +335,14 @@ func DbCreate(jsonfile string, dbfile string) error {
 				return fmt.Errorf("Could not save device bucket: %v", err.Error())
 			}
 		}
-		for _, blockvolume := range dump.BlockVolumes {
-			logger.Debug("adding blockvolume entry %v", blockvolume.Info.Id)
-			err := blockvolume.Save(tx)
-			if err != nil {
-				return fmt.Errorf("Could not save blockvolume bucket: %v", err.Error())
-			}
+		// Block volume support has been removed. Refuse imports that carry
+		// block volume data instead of silently dropping it.
+		if len(dump.BlockVolumes) > 0 {
+			return fmt.Errorf(
+				"dump contains %v block volume entries; block volume support has been removed from this build. "+
+					"Remove the \"blockvolumeentries\" members from the JSON file and retry, "+
+					"or manage them first with an older heketi release",
+				len(dump.BlockVolumes))
 		}
 		for _, dbattribute := range dump.DbAttributes {
 			logger.Debug("adding dbattribute entry %v", dbattribute.Key)
@@ -583,20 +582,15 @@ func dbCheckDevices(dump Db) (devicesCheckResponse DbBucketCheckResponse) {
 }
 
 func dbCheckBlockVolumes(dump Db) (blockVolumesCheckResponse DbBucketCheckResponse) {
-	for _, blockVolumeEntry := range dump.BlockVolumes {
-
+	// Block volume support has been removed. Any block volume entries found
+	// in the db are reported as inconsistencies so that operators get an
+	// explicit signal that the data needs to be cleaned up.
+	for id := range dump.BlockVolumes {
 		blockVolumesCheckResponse.Total++
-
-		blockVolumeCheckResponse := blockVolumeEntry.consistencyCheck(dump)
-		if blockVolumeCheckResponse.Pending {
-			blockVolumesCheckResponse.Pending++
-		}
-		if len(blockVolumeCheckResponse.Inconsistencies) > 0 {
-			blockVolumesCheckResponse.Inconsistencies = append(blockVolumesCheckResponse.Inconsistencies, blockVolumeCheckResponse.Inconsistencies...)
-			blockVolumesCheckResponse.NotOk++
-		} else {
-			blockVolumesCheckResponse.Ok++
-		}
+		blockVolumesCheckResponse.NotOk++
+		blockVolumesCheckResponse.Inconsistencies = append(
+			blockVolumesCheckResponse.Inconsistencies,
+			fmt.Sprintf("Block volume %v is no longer supported by this build and must be removed", id))
 	}
 
 	return

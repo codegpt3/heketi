@@ -39,11 +39,6 @@ type GlusterFSConfig struct {
 	ZoneChecking         string `json:"zone_checking"`
 	MaxVolumesPerCluster int    `json:"max_volumes_per_cluster"`
 
-	//block settings
-	CreateBlockHostingVolumes bool   `json:"auto_create_block_hosting_volume"`
-	BlockHostingVolumeSize    int    `json:"block_hosting_volume_size"`
-	BlockHostingVolumeOptions string `json:"block_hosting_volume_options"`
-
 	// server behaviors
 	DisableMonitorGlusterNodes     bool   `json:"disable_monitor_gluster_nodes"`
 	RefreshTimeMonitorGlusterNodes uint32 `json:"refresh_time_monitor_gluster_nodes"`

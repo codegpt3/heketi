@@ -186,9 +186,6 @@ func (app *App) setup(conf *GlusterFSConfig) error {
 	// Set advanced settings
 	app.setAdvSettings()
 
-	// Set block settings
-	app.setBlockSettings()
-
 	// initialize sub-objects and background tasks
 	app.initOpTracker()
 	app.initNodeMonitor()
@@ -244,7 +241,28 @@ func (app *App) initDB() error {
 			return nil
 		})
 	}
+	if err == nil {
+		if e := app.assertNoBlockVolumes(); e != nil {
+			return e
+		}
+	}
 	return err
+}
+
+// assertNoBlockVolumes refuses to operate on a database that still contains
+// block volume entries. Block volume support has been removed from this
+// build and silently ignoring the data would make it invisible to the API.
+func (app *App) assertNoBlockVolumes() error {
+	return app.db.View(func(tx *bolt.Tx) error {
+		b := tx.Bucket([]byte(BOLTDB_BUCKET_BLOCKVOLUME))
+		if b == nil || b.Stats().KeyN == 0 {
+			return nil
+		}
+		return logger.LogError(
+			"this database contains %v block volume entries; block volume support has been removed from this build. "+
+				"Export the db with an older heketi release, remove the block volume data, and import it again before starting this version",
+			b.Stats().KeyN)
+	})
 }
 
 func (app *App) initNodeMonitor() {
@@ -326,27 +344,6 @@ func (a *App) setFromEnvironmentalVariable() {
 	env = os.Getenv("HEKETI_GLUSTERAPP_LOGLEVEL")
 	if env != "" {
 		a.conf.Loglevel = env
-	}
-
-	env = os.Getenv("HEKETI_AUTO_CREATE_BLOCK_HOSTING_VOLUME")
-	if "" != env {
-		a.conf.CreateBlockHostingVolumes, err = strconv.ParseBool(env)
-		if err != nil {
-			logger.LogError("Error: Parse bool in Create Block Hosting Volumes: %v", err)
-		}
-	}
-
-	env = os.Getenv("HEKETI_BLOCK_HOSTING_VOLUME_SIZE")
-	if "" != env {
-		a.conf.BlockHostingVolumeSize, err = strconv.Atoi(env)
-		if err != nil {
-			logger.LogError("Error: Atoi in Block Hosting Volume Size: %v", err)
-		}
-	}
-
-	env = os.Getenv("HEKETI_BLOCK_HOSTING_VOLUME_OPTIONS")
-	if "" != env {
-		a.conf.BlockHostingVolumeOptions = env
 	}
 
 	env = os.Getenv("HEKETI_GLUSTERAPP_REBALANCE_ON_EXPANSION")
@@ -440,26 +437,6 @@ func (a *App) setAdvSettings() {
 		logger.Info("Volumes per cluster limit is set to %v", a.conf.MaxVolumesPerCluster)
 		maxVolumesPerCluster = a.conf.MaxVolumesPerCluster
 	}
-}
-
-func (a *App) setBlockSettings() {
-	if a.conf.CreateBlockHostingVolumes != false {
-		logger.Info("Block: Auto Create Block Hosting Volume set to %v", a.conf.CreateBlockHostingVolumes)
-
-		// switch to auto creation of block hosting volumes
-		CreateBlockHostingVolumes = a.conf.CreateBlockHostingVolumes
-	}
-	if a.conf.BlockHostingVolumeSize > 0 {
-		logger.Info("Block: New Block Hosting Volume size %v GB", a.conf.BlockHostingVolumeSize)
-
-		// Should be in GB as this is input for block hosting volume create
-		BlockHostingVolumeSize = a.conf.BlockHostingVolumeSize
-	}
-	if a.conf.BlockHostingVolumeOptions != "" {
-		logger.Info("Block: New Block Hosting Volume Options: %v", a.conf.BlockHostingVolumeOptions)
-		BlockHostingVolumeOptions = a.conf.BlockHostingVolumeOptions
-	}
-
 }
 
 // Register Routes
@@ -586,45 +563,12 @@ func (a *App) SetRoutes(router *mux.Router) error {
 			Method:      "GET",
 			Pattern:     "/volumes",
 			HandlerFunc: a.VolumeList},
-		rest.Route{
-			Name:        "VolumeSetBlockRestriction",
-			Method:      "POST",
-			Pattern:     "/volumes/{id:[A-Fa-f0-9]+}/block-restriction",
-			HandlerFunc: a.VolumeSetBlockRestriction},
-
 		// Volume Cloning
 		rest.Route{
 			Name:        "VolumeClone",
 			Method:      "POST",
 			Pattern:     "/volumes/{id:[A-Fa-f0-9]+}/clone",
 			HandlerFunc: a.VolumeClone},
-
-		// BlockVolumes
-		rest.Route{
-			Name:        "BlockVolumeCreate",
-			Method:      "POST",
-			Pattern:     "/blockvolumes",
-			HandlerFunc: a.BlockVolumeCreate},
-		rest.Route{
-			Name:        "BlockVolumeInfo",
-			Method:      "GET",
-			Pattern:     "/blockvolumes/{id:[A-Fa-f0-9]+}",
-			HandlerFunc: a.BlockVolumeInfo},
-		rest.Route{
-			Name:        "BlockVolumeDelete",
-			Method:      "DELETE",
-			Pattern:     "/blockvolumes/{id:[A-Fa-f0-9]+}",
-			HandlerFunc: a.BlockVolumeDelete},
-		rest.Route{
-			Name:        "BlockVolumeList",
-			Method:      "GET",
-			Pattern:     "/blockvolumes",
-			HandlerFunc: a.BlockVolumeList},
-		rest.Route{
-			Name:        "BlockVolumeExpand",
-			Method:      "POST",
-			Pattern:     "/blockvolumes/{id:[A-Fa-f0-9]+}/expand",
-			HandlerFunc: a.BlockVolumeExpand},
 
 		// Brick (special)
 		rest.Route{

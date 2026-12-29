@@ -28,6 +28,9 @@ heketi.db
 
 # Ignore patches and rejects
 *.patch
+
+# JoyCode plan files (may contain credentials)
+.joycode/
 *.rej
 *.diff
 

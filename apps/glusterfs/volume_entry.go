@@ -58,10 +58,11 @@ var (
 // VolumeEntry struct represents a volume in heketi. Serialization is done using
 // gob when written to db and using json package when exportdb/importdb is used
 // There are two reasons I skip Durability field for json pkg
-//   1. Durability is used in some places in code, however, it represents the
-//      same info that is in Info.Durability.
-//   2. I wasn't able to serialize interface type to json in a straightfoward
-//      way.
+//  1. Durability is used in some places in code, however, it represents the
+//     same info that is in Info.Durability.
+//  2. I wasn't able to serialize interface type to json in a straightfoward
+//     way.
+//
 // Chose to skip writing redundant data than adding kludgy code
 type VolumeEntry struct {
 	Info                 api.VolumeInfo
@@ -143,22 +144,6 @@ func NewVolumeEntryFromRequest(req *api.VolumeCreateRequest) *VolumeEntry {
 	// If it is zero, then no volume options are set.
 	vol.GlusterVolumeOptions = req.GlusterVolumeOptions
 
-	if vol.Info.Block {
-		if err := vol.SetRawCapacity(req.Size); err != nil {
-			logger.Err(err)
-			// we can either panic here or return nil. We panic because
-			// returning nil is most likely going to lead to nil
-			// dereference panics anyway
-			panic(err)
-		}
-		// prepend the gluster-block group option,
-		// so that the user-specified options can take precedence
-		blockoptions := strings.Split(BlockHostingVolumeOptions, ",")
-		vol.GlusterVolumeOptions = append(
-			blockoptions,
-			vol.GlusterVolumeOptions...)
-	}
-
 	// Add volume options using PreRequestVolumeOptions, this must be
 	// set before volume options from the request are set.
 	preReqVolumeOptions := strings.Split(PreReqVolumeOptions, ",")
@@ -210,9 +195,6 @@ func NewVolumeEntryFromClone(v *VolumeEntry, name string) *VolumeEntry {
 	copy(entry.Info.Mount.GlusterFS.Hosts, v.Info.Mount.GlusterFS.Hosts)
 	entry.Info.Mount.GlusterFS.MountPoint = v.Info.Mount.GlusterFS.Hosts[0] + ":" + entry.Info.Name
 	entry.Info.Mount.GlusterFS.Options = v.Info.Mount.GlusterFS.Options
-	entry.Info.BlockInfo.FreeSize = v.Info.BlockInfo.FreeSize
-	copy(entry.Info.BlockInfo.BlockVolumes, v.Info.BlockInfo.BlockVolumes)
-
 	// entry.Bricks is still empty, these need to be filled by the caller
 	return entry
 }
@@ -247,7 +229,6 @@ func (v *VolumeEntry) NewInfoResponse(tx *bolt.Tx) (*api.VolumeInfoResponse, err
 	info.Name = v.Info.Name
 	info.GlusterVolumeOptions = v.GlusterVolumeOptions
 	info.Block = v.Info.Block
-	info.BlockInfo = v.Info.BlockInfo
 	info.Gid = v.Info.Gid
 
 	for _, brickid := range v.BricksIds() {
@@ -365,108 +346,6 @@ func (v *VolumeEntry) Create(db wdb.DB,
 	return RunOperation(
 		NewVolumeCreateOperation(v, db),
 		executor)
-}
-
-// ModifyFreeSize adjusts the free size of a block hosting volume.
-// When taking space from the volume the value must be negative (on
-// block volume add) and positive when the space is being "freed."
-func (v *VolumeEntry) ModifyFreeSize(delta int) error {
-	logger.Debug("Modifying free size: FreeSize=[%v] delta=[%v]",
-		v.Info.BlockInfo.FreeSize, delta)
-	v.Info.BlockInfo.FreeSize += delta
-	if v.Info.BlockInfo.FreeSize < 0 {
-		return logger.Err(fmt.Errorf(
-			"Volume %v free size may not be set less than zero", v.Info.Id))
-	}
-	if v.Info.BlockInfo.FreeSize+v.Info.BlockInfo.ReservedSize > v.Info.Size {
-		return logger.Err(fmt.Errorf(
-			"Volume %v free size may not be set greater than %v",
-			v.Info.Id, v.Info.Size))
-	}
-	return nil
-}
-
-func (v *VolumeEntry) ModifyReservedSize(delta int) error {
-	logger.Debug("Modifying reserved size: ReservedSize=[%v] delta=[%v]",
-		v.Info.BlockInfo.ReservedSize, delta)
-	v.Info.BlockInfo.ReservedSize += delta
-	if v.Info.BlockInfo.ReservedSize < 0 {
-		return logger.Err(fmt.Errorf(
-			"Volume %v reserved size may not be set less than zero", v.Info.Id))
-	}
-	if v.Info.BlockInfo.ReservedSize+v.Info.BlockInfo.FreeSize > v.Info.Size {
-		return logger.Err(fmt.Errorf(
-			"Volume %v reserved size may not be set greater than %v",
-			v.Info.Id, v.Info.Size))
-	}
-	return nil
-}
-
-//ReduceRawSize reserves 2% of size for block volume creation
-func ReduceRawSize(size int) int {
-	return size * 98 / 100
-}
-
-// AddRawCapacity adds raw capacity to the BlockInfo
-// FreeSize tracking, reserving one percent of the
-// raw capacity for the filesystem.
-func (v *VolumeEntry) AddRawCapacity(delta int) error {
-	var freeDelta int
-	var reservedDelta int
-
-	freeDelta = ReduceRawSize(delta)
-	reservedDelta = delta - freeDelta
-
-	if err := v.ModifyFreeSize(freeDelta); err != nil {
-		return err
-	}
-	if err := v.ModifyReservedSize(reservedDelta); err != nil {
-		return err
-	}
-	return nil
-}
-
-func (v *VolumeEntry) SetRawCapacity(delta int) error {
-	v.Info.BlockInfo.FreeSize = 0
-	v.Info.BlockInfo.ReservedSize = 0
-	return v.AddRawCapacity(delta)
-}
-
-// TotalSizeBlockVolumes returns the total size of the block volumes that
-// the given volume is hosting. This function iterates over the block
-// volumes in the db to calculate the total.
-func (v *VolumeEntry) TotalSizeBlockVolumes(tx *bolt.Tx) (int, error) {
-	if !v.Info.Block {
-		return 0, fmt.Errorf(
-			"Volume %v is not a block hosting volume", v.Info.Id)
-	}
-	bvsum := 0
-	for _, bvid := range v.Info.BlockInfo.BlockVolumes {
-		bvol, err := NewBlockVolumeEntryFromId(tx, bvid)
-		if err != nil {
-			return 0, err
-		}
-		bvsum += bvol.Info.Size
-	}
-	return bvsum, nil
-}
-
-// blockHostingSizeIsCorrect returns true if the total size of the volume
-// is equal to the sum of the used, free and reserved block hosting size values.
-// The used size must be provided and should be calculated based on the sizes
-// of the block volumes.
-func (v *VolumeEntry) blockHostingSizeIsCorrect(used int) bool {
-	logger.Debug("volume [%v]: comparing %v == %v + %v + %v",
-		v.Info.Id, v.Info.Size,
-		used, v.Info.BlockInfo.FreeSize, v.Info.BlockInfo.ReservedSize)
-	unused := v.Info.BlockInfo.FreeSize + v.Info.BlockInfo.ReservedSize
-	if v.Info.Size != (used + unused) {
-		logger.Warning("detected volume [%v] has size %v != %v + %v + %v",
-			v.Info.Id, v.Info.Size,
-			used, v.Info.BlockInfo.FreeSize, v.Info.BlockInfo.ReservedSize)
-		return false
-	}
-	return true
 }
 
 func (v *VolumeEntry) tryAllocateBricks(
@@ -644,12 +523,6 @@ func (v *VolumeEntry) saveCreateVolume(db wdb.DB,
 			return err
 		}
 
-		// Save volume information
-		if v.Info.Block {
-			if err := v.SetRawCapacity(v.Info.Size); err != nil {
-				return err
-			}
-		}
 		err := v.Save(tx)
 		if err != nil {
 			return err
@@ -836,15 +709,6 @@ func VolumeEntryUpgrade(tx *bolt.Tx) error {
 	return nil
 }
 
-func (v *VolumeEntry) BlockVolumeAdd(id string) {
-	v.Info.BlockInfo.BlockVolumes = append(v.Info.BlockInfo.BlockVolumes, id)
-	v.Info.BlockInfo.BlockVolumes.Sort()
-}
-
-func (v *VolumeEntry) BlockVolumeDelete(id string) {
-	v.Info.BlockInfo.BlockVolumes = sortedstrings.Delete(v.Info.BlockInfo.BlockVolumes, id)
-}
-
 // Visible returns true if this volume is meant to be visible to
 // API calls.
 func (v *VolumeEntry) Visible() bool {
@@ -970,9 +834,6 @@ func (v *VolumeEntry) hosts(db wdb.RODB) (nodeHosts, error) {
 func (v *VolumeEntry) prepareVolumeClone(tx *bolt.Tx, clonename string) (
 	*VolumeEntry, []*BrickEntry, []*DeviceEntry, error) {
 
-	if v.Info.Block {
-		return nil, nil, nil, ErrCloneBlockVol
-	}
 	bricks := []*BrickEntry{}
 	devices := []*DeviceEntry{}
 	cvol := NewVolumeEntryFromClone(v, clonename)
@@ -1077,8 +938,6 @@ func (v *VolumeEntry) cloneVolumeRequest(db wdb.RODB, clonename string) (*execut
 // It is a method on volumeEntry and needs rest of the database as its input.
 func (v *VolumeEntry) consistencyCheck(db Db) (response DbEntryCheckResponse) {
 
-	var aggregateBlockVolumesSize = 0
-
 	// No consistency check required for following attributes
 	// Id
 	// Name
@@ -1118,27 +977,6 @@ func (v *VolumeEntry) consistencyCheck(db Db) (response DbEntryCheckResponse) {
 				response.Inconsistencies = append(response.Inconsistencies, fmt.Sprintf("Volume %v no link back to volume from brick %v", v.Info.Id, brick))
 			}
 		}
-	}
-
-	// BlockVolumes and sizes
-	for _, blockVolume := range v.Info.BlockInfo.BlockVolumes {
-		if blockVolumeEntry, found := db.BlockVolumes[blockVolume]; !found {
-			response.Inconsistencies = append(response.Inconsistencies, fmt.Sprintf("Volume %v unknown blockvolume %v", v.Info.Id, blockVolume))
-		} else {
-			if blockVolumeEntry.Info.BlockHostingVolume != v.Info.Id {
-				response.Inconsistencies = append(response.Inconsistencies, fmt.Sprintf("Volume %v no link back to volume from blockvolume %v", v.Info.Id, blockVolume))
-			}
-			aggregateBlockVolumesSize += blockVolumeEntry.Info.Size
-		}
-	}
-	if v.Info.Block == true {
-		if aggregateBlockVolumesSize != v.Info.Size-v.Info.BlockInfo.FreeSize-v.Info.BlockInfo.ReservedSize {
-			response.Inconsistencies = append(response.Inconsistencies,
-				fmt.Sprintf("Volume %v blocksize differs aggregateSize %v != volumeSize %v - freeSize %v - reservedSize %v",
-					v.Info.Id, aggregateBlockVolumesSize, v.Info.Size, v.Info.BlockInfo.FreeSize, v.Info.BlockInfo.ReservedSize))
-		}
-	} else if aggregateBlockVolumesSize != 0 {
-		response.Inconsistencies = append(response.Inconsistencies, fmt.Sprintf("Volume %v has blockvolumes but not block flag", v.Info.Id))
 	}
 
 	return

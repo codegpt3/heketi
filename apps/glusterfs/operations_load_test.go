@@ -111,45 +111,4 @@ func TestLoadOperation(t *testing.T) {
 		tests.Assert(t, ve2.vol != ve.vol,
 			"expected ve2.vol != ve.vol")
 	})
-	t.Run("block volume create", func(t *testing.T) {
-		req := &api.BlockVolumeCreateRequest{}
-		req.Size = 1024
-		vol := NewBlockVolumeEntryFromRequest(req)
-		vc := NewBlockVolumeCreateOperation(vol, app.db)
-		e := vc.Build()
-		// need to roll back the bhv create in order to test other ops later
-		defer vc.Rollback(app.executor)
-		tests.Assert(t, e == nil, "expected e == nil, got:", e)
-		o, e := LoadOperation(app.db, vc.op)
-		tests.Assert(t, e == nil, "expected e == nil, got:", e)
-		vc2, ok := o.(*BlockVolumeCreateOperation)
-		tests.Assert(t, ok, "expected e to be BlockVolumeCreateOperation")
-		tests.Assert(t, vc2.op.Id == vc.op.Id,
-			"expected vc2.op.Id == vc.op.Id, got:", vc2.op.Id, vc.op.Id)
-		tests.Assert(t, vc2.bvol.Info.Id == vc.bvol.Info.Id,
-			"expected vc2.vol.Info.Id == vc.vol.Info.Id")
-		tests.Assert(t, vc2.bvol != vc.bvol,
-			"expected vc2.vol != vc.vol")
-	})
-	t.Run("block volume delete", func(t *testing.T) {
-		req := &api.BlockVolumeCreateRequest{}
-		req.Size = 1024
-		vol := NewBlockVolumeEntryFromRequest(req)
-		vc := NewBlockVolumeCreateOperation(vol, app.db)
-		e := RunOperation(vc, app.executor)
-		tests.Assert(t, e == nil, "expected e == nil, got:", e)
-		vdel := NewBlockVolumeDeleteOperation(vol, app.db)
-		e = vdel.Build()
-		tests.Assert(t, e == nil, "expected e == nil, got:", e)
-		o, e := LoadOperation(app.db, vdel.op)
-		tests.Assert(t, e == nil, "expected e == nil, got:", e)
-		vdel2, ok := o.(*BlockVolumeDeleteOperation)
-		tests.Assert(t, ok, "expected e to be BlockVolumeDeleteOperation")
-		tests.Assert(t, vdel2.op.Id == vdel.op.Id,
-			"expected vdel2.op.Id == vdel.op.Id, got", vdel2.op.Id, vdel2.op.Id)
-		tests.Assert(t, vol.Info.Id == vdel2.bvol.Info.Id,
-			"expected vol.Info.Id == vdel2.vol.Info.Id")
-		tests.Assert(t, vdel2.bvol != vdel.bvol,
-			"expected vdel2.vol != vdel.vol")
-	})
 }

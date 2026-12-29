@@ -40,7 +40,6 @@ func NewClusterEntry() *ClusterEntry {
 	entry := &ClusterEntry{}
 	entry.Info.Nodes = make(sort.StringSlice, 0)
 	entry.Info.Volumes = make(sort.StringSlice, 0)
-	entry.Info.BlockVolumes = make(sort.StringSlice, 0)
 	entry.Info.Block = false
 	entry.Info.File = false
 
@@ -126,9 +125,6 @@ func (c *ClusterEntry) Unmarshal(buffer []byte) error {
 	if c.Info.Volumes == nil {
 		c.Info.Volumes = make(sort.StringSlice, 0)
 	}
-	if c.Info.BlockVolumes == nil {
-		c.Info.BlockVolumes = make(sort.StringSlice, 0)
-	}
 
 	return nil
 }
@@ -159,15 +155,6 @@ func (c *ClusterEntry) VolumeDelete(id string) {
 // VolumeCount returns number of volumes in cluster *including* the pending ones
 func (c *ClusterEntry) volumeCount() int {
 	return len(c.Info.Volumes)
-}
-
-func (c *ClusterEntry) BlockVolumeAdd(id string) {
-	c.Info.BlockVolumes = append(c.Info.BlockVolumes, id)
-	c.Info.BlockVolumes.Sort()
-}
-
-func (c *ClusterEntry) BlockVolumeDelete(id string) {
-	c.Info.BlockVolumes = sortedstrings.Delete(c.Info.BlockVolumes, id)
 }
 
 func (c *ClusterEntry) NodeDelete(id string) {
@@ -288,17 +275,6 @@ func (c *ClusterEntry) consistencyCheck(db Db) (response DbEntryCheckResponse) {
 		} else {
 			if volumeEntry.Info.Cluster != c.Info.Id {
 				response.Inconsistencies = append(response.Inconsistencies, fmt.Sprintf("Cluster %v no link back to cluster from volume %v", c.Info.Id, volume))
-			}
-		}
-	}
-
-	// BlockVolumes
-	for _, blockvolume := range c.Info.BlockVolumes {
-		if blockvolumeEntry, found := db.BlockVolumes[blockvolume]; !found {
-			response.Inconsistencies = append(response.Inconsistencies, fmt.Sprintf("Cluster %v unknown blockvolume %v", c.Info.Id, blockvolume))
-		} else {
-			if blockvolumeEntry.Info.Cluster != c.Info.Id {
-				response.Inconsistencies = append(response.Inconsistencies, fmt.Sprintf("Cluster %v no link back to cluster from blockvolume %v", c.Info.Id, blockvolume))
 			}
 		}
 	}

@@ -68,12 +68,6 @@ func newMockBase() *mockexec.MockExecutor {
 	m.MockHealInfo = func(host string, volume string) (*executors.HealInfo, error) {
 		return nil, NotSupportedError
 	}
-	m.MockBlockVolumeCreate = func(host string, blockVolume *executors.BlockVolumeRequest) (*executors.BlockVolumeInfo, error) {
-		return nil, NotSupportedError
-	}
-	m.MockBlockVolumeDestroy = func(host string, blockHostingVolumeName string, blockVolumeName string) error {
-		return NotSupportedError
-	}
 	m.MockVolumeClone = func(host string, volume *executors.VolumeCloneRequest) (*executors.Volume, error) {
 		return nil, NotSupportedError
 	}
@@ -81,9 +75,6 @@ func newMockBase() *mockexec.MockExecutor {
 		return nil, NotSupportedError
 	}
 	m.MockSnapshotCloneVolume = func(host string, volume *executors.SnapshotCloneRequest) (*executors.Volume, error) {
-		return nil, NotSupportedError
-	}
-	m.MockSnapshotCloneBlockVolume = func(host string, volume *executors.SnapshotCloneRequest) (*executors.BlockVolumeInfo, error) {
 		return nil, NotSupportedError
 	}
 	m.MockSnapshotDestroy = func(host string, snapshot string) error {
@@ -101,17 +92,8 @@ func newMockBase() *mockexec.MockExecutor {
 	m.MockGetBrickMountStatus = func(host string) (*executors.BricksMountStatus, error) {
 		return nil, NotSupportedError
 	}
-	m.MockListBlockVolumes = func(host string, blockhostingvolume string) ([]string, error) {
-		return nil, NotSupportedError
-	}
 	m.MockVolumeModify = func(host string, mod *executors.VolumeModifyRequest) error {
 		return NotSupportedError
-	}
-	m.MockBlockVolumeExpand = func(host string, blockHostingVolumeName string, blockVolumeName string, newSize int) error {
-		return NotSupportedError
-	}
-	m.MockBlockVolumeInfo = func(host string, blockHostingVolumeName string, blockVolumeName string) (*executors.BlockVolumeInfo, error) {
-		return nil, NotSupportedError
 	}
 	return m
 }

@@ -138,11 +138,6 @@ func (s *CmdExecutor) SnapshotCloneVolume(host string, vcr *executors.SnapshotCl
 	return s.VolumeInfo(host, vcr.Volume)
 }
 
-func (s *CmdExecutor) SnapshotCloneBlockVolume(host string, vcr *executors.SnapshotCloneRequest) (*executors.BlockVolumeInfo, error) {
-	// TODO: cloning of block volume is not implemented yet
-	return nil, fmt.Errorf("block snapshot %v can not be cloned, not implemented yet", vcr.Snapshot)
-}
-
 func (s *CmdExecutor) SnapshotDestroy(host string, snapshot string) error {
 	godbc.Require(host != "")
 	godbc.Require(snapshot != "")

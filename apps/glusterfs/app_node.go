@@ -362,23 +362,6 @@ func refreshVolumeNodes(tx *bolt.Tx, node *NodeEntry) error {
 			logger.LogError("Get volume entry for ID %s Failed with error %s", volID, err.Error())
 			continue
 		}
-		if volEntry.Info.Block {
-			for _, id := range volEntry.Info.BlockInfo.BlockVolumes {
-
-				blockEntry, err := NewBlockVolumeEntryFromId(tx, id)
-				if err != nil {
-					logger.LogError("Get block volume entry for ID %s Failed with error %s", id, err.Error())
-					continue
-				}
-
-				blockEntry.updateHosts(hosts)
-
-				if err := blockEntry.Save(tx); err != nil {
-					logger.LogError("Save block entry for ID %s Failed with error %s", id, err.Error())
-					continue
-				}
-			}
-		}
 		//update mountpoint info
 		volEntry.updateHostandMountPoint(hosts, deletedNodeHostName)
 

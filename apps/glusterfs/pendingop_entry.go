@@ -257,40 +257,6 @@ func (p *PendingOperationEntry) FinalizeVolumeClone(v *VolumeEntry) {
 	return
 }
 
-// RecordAddHostingVolume adds tracking metadata for a file volume that hosts
-// a block volume
-func (p *PendingOperationEntry) RecordAddHostingVolume(v *VolumeEntry) {
-	p.recordChange(OpAddVolume, v.Info.Id)
-	v.Pending.Id = p.Id
-}
-
-// RecordAddBlockVolume adds tracking metadata for a new block volume.
-func (p *PendingOperationEntry) RecordAddBlockVolume(bv *BlockVolumeEntry) {
-	p.recordChange(OpAddBlockVolume, bv.Info.Id)
-	p.Type = OperationCreateBlockVolume
-	bv.Pending.Id = p.Id
-}
-
-// FinalizeBlockVolume removes tracking metadata from a block volume entry.
-func (p *PendingOperationEntry) FinalizeBlockVolume(bv *BlockVolumeEntry) {
-	bv.Pending.Id = ""
-}
-
-// RecordDeleteBlockVolume adds tracking metadata for a to-be-deleted
-// block volume.
-func (p *PendingOperationEntry) RecordDeleteBlockVolume(bv *BlockVolumeEntry) {
-	p.recordChange(OpDeleteBlockVolume, bv.Info.Id)
-	p.Type = OperationDeleteBlockVolume
-	bv.Pending.Id = p.Id
-}
-
-// RecordExpandBlockVolume adds tracking metadata for a block volume that is being
-// expanded to the PendingOperationEntry and BlockVolumeEntry.
-func (p *PendingOperationEntry) RecordExpandBlockVolume(bv *BlockVolumeEntry, newSizeGB int) {
-	p.recordSizeChange(OpExpandBlockVolume, bv.Info.Id, newSizeGB)
-	p.Type = OperationExpandBlockVolume
-}
-
 // RecordRemoveDevice adds tracking metadata for a long-running device
 // removal operation.
 func (p *PendingOperationEntry) RecordRemoveDevice(d *DeviceEntry) {
@@ -456,19 +422,10 @@ func (p *PendingOperationEntry) consistencyCheck(db Db) (response DbEntryCheckRe
 			if p.Id != db.Volumes[action.Id].Pending.Id {
 				response.Inconsistencies = append(response.Inconsistencies, fmt.Sprintf("pending op %v id in change missing %v not found in volumes", p.Id, action.Id))
 			}
-		case OpAddBlockVolume, OpDeleteBlockVolume:
-			if p.Id != db.BlockVolumes[action.Id].Pending.Id {
-				response.Inconsistencies = append(response.Inconsistencies, fmt.Sprintf("pending op %v id in change missing %v not found in blockvolumes", p.Id, action.Id))
-			}
 		case OpExpandVolume:
 			if _, found := db.Volumes[action.Id]; !found {
 				response.Inconsistencies = append(response.Inconsistencies,
 					fmt.Sprintf("pending op %v: change id missing %v not found in volumes", p.Id, action.Id))
-			}
-		case OpExpandBlockVolume:
-			if _, found := db.BlockVolumes[action.Id]; !found {
-				response.Inconsistencies = append(response.Inconsistencies,
-					fmt.Sprintf("pending op %v: change id missing %v not found in blockvolumes", p.Id, action.Id))
 			}
 		case OpRemoveDevice:
 			// This is a noop

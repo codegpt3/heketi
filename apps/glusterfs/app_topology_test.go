@@ -37,13 +37,6 @@ func TestTopologyInfo(t *testing.T) {
 	err = v.Create(app.db, app.executor)
 	tests.Assert(t, err == nil, "expected err == nil, got:", err)
 
-	// Create a block volume of size 10
-	bv := createSampleBlockVolumeEntry(10)
-	tests.Assert(t, err == nil, "expected err == nil, got:", err)
-
-	err = bv.Create(app.db, app.executor)
-	tests.Assert(t, err == nil, "expected err == nil, got:", err)
-
 	topologyInfo, err := app.TopologyInfo()
 	tests.Assert(t, err == nil, "expected err == nil, got:", err)
 
@@ -51,6 +44,5 @@ func TestTopologyInfo(t *testing.T) {
 
 	tests.Assert(t, testCluster.Id != "", `expected testCluster.Id != "", got`, testCluster.Id)
 	tests.Assert(t, len(testCluster.Volumes) > 0, `expected len(testCluster.Volumes) > 0 , got`, len(testCluster.Volumes))
-	tests.Assert(t, len(testCluster.BlockVolumes) > 0, `expected len(testCluster.BlockVolumes) > 0 , got`, len(testCluster.BlockVolumes))
 	tests.Assert(t, len(testCluster.Nodes) > 0, `expected len(testCluster.Nodes) > 0 , got`, len(testCluster.Nodes))
 }

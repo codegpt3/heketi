@@ -78,9 +78,7 @@ trap 'show_err $LINENO' ERR
 
 # populate db
 ./heketi-cli --server "http://127.0.0.1:8080" topology load --json topology.json &> /dev/null
-./heketi-cli --server "http://127.0.0.1:8080" volume create --size 100 --block=true &> /dev/null
 ./heketi-cli --server "http://127.0.0.1:8080" volume create --size 100 --snapshot-factor=1.25 &> /dev/null
-./heketi-cli --server "http://127.0.0.1:8080" blockvolume create --size 1 &> /dev/null
 ./heketi-cli --server "http://127.0.0.1:8080" volume create --size 2 --durability=disperse  --disperse-data=2 --redundancy=1 &> /dev/null
 ./heketi-cli --server "http://127.0.0.1:8080" volume create --size 2 --durability=none  --gluster-volume-options="performance.rda-cache-limit 10MB" &> /dev/null
 ./heketi-cli --server "http://127.0.0.1:8080" topology info > topologyinfo.original

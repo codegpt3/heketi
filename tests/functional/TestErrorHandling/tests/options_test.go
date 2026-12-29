@@ -30,69 +30,6 @@ import (
 	"github.com/heketi/heketi/v10/server/config"
 )
 
-func TestBlockVolumeAllocDefaults(t *testing.T) {
-	heketiServer := testutils.NewServerCtlFromEnv("..")
-	origConf := path.Join(heketiServer.ServerDir, heketiServer.ConfPath)
-
-	heketiServer.ConfPath = tests.Tempfile()
-	defer os.Remove(heketiServer.ConfPath)
-	CopyFile(origConf, heketiServer.ConfPath)
-
-	defer func() {
-		CopyFile(origConf, heketiServer.ConfPath)
-		testutils.ServerRestarted(t, heketiServer)
-		testCluster.Teardown(t)
-		testutils.ServerStopped(t, heketiServer)
-	}()
-
-	testutils.ServerStarted(t, heketiServer)
-	heketiServer.KeepDB = true
-	testCluster.Setup(t, 3, 3)
-
-	blockReq := &api.BlockVolumeCreateRequest{}
-	blockReq.Size = 3
-	blockReq.Hacount = 3
-
-	// create a volume (and BHV) with default unset
-	_, err := heketi.BlockVolumeCreate(blockReq)
-	tests.Assert(t, err == nil, "expected err == nil, got:", err)
-
-	t.Run("AllocFull", func(t *testing.T) {
-		// explicitly set the default to "full"
-		UpdateConfig(origConf, heketiServer.ConfPath, func(c *config.Config) {
-			c.GlusterFS.SshConfig.BlockVolumePrealloc = "full"
-		})
-		testutils.ServerRestarted(t, heketiServer)
-
-		_, err := heketi.BlockVolumeCreate(blockReq)
-		tests.Assert(t, err == nil, "expected err == nil, got:", err)
-	})
-	t.Run("AllocNo", func(t *testing.T) {
-		// explicitly set the default to "full"
-		UpdateConfig(origConf, heketiServer.ConfPath, func(c *config.Config) {
-			c.GlusterFS.SshConfig.BlockVolumePrealloc = "no"
-		})
-		testutils.ServerRestarted(t, heketiServer)
-
-		_, err := heketi.BlockVolumeCreate(blockReq)
-		tests.Assert(t, err == nil, "expected err == nil, got:", err)
-	})
-	t.Run("AllocInvalid", func(t *testing.T) {
-		UpdateConfig(origConf, heketiServer.ConfPath, func(c *config.Config) {
-			c.GlusterFS.SshConfig.BlockVolumePrealloc = "XXXfoobarXXX"
-		})
-		testutils.ServerRestarted(t, heketiServer)
-
-		_, err := heketi.BlockVolumeCreate(blockReq)
-		tests.Assert(t, err != nil, "expected err != nil, got:", err)
-
-		// assert that no pending ops remain
-		l, err := heketi.PendingOperationList()
-		tests.Assert(t, err == nil, "expected err == nil, got:", err)
-		tests.Assert(t, len(l.PendingOperations) == 0,
-			"expected len(l.PendingOperations) == 0, got:", len(l.PendingOperations))
-	})
-}
 
 func TestServerStateDefaults(t *testing.T) {
 	heketiServer := testutils.NewServerCtlFromEnv("..")

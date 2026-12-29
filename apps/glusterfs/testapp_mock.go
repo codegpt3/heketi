@@ -17,11 +17,9 @@ func NewTestApp(dbfile string) *App {
 
 	// Create simple configuration for unit tests
 	appConfig := &GlusterFSConfig{
-		DBfile:                    dbfile,
-		Executor:                  "mock",
-		CreateBlockHostingVolumes: true,
-		BlockHostingVolumeSize:    1100,
-		MaxInflightOperations:     64, // avoid throttling test code
+		DBfile:                dbfile,
+		Executor:              "mock",
+		MaxInflightOperations: 64, // avoid throttling test code
 	}
 	app, err := NewApp(appConfig)
 	godbc.Check(err == nil)

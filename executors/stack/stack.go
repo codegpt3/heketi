@@ -212,46 +212,6 @@ func (es *ExecutorStack) SetLogLevel(level string) {
 	}
 }
 
-func (es *ExecutorStack) BlockVolumeCreate(host string, blockVolume *executors.BlockVolumeRequest) (*executors.BlockVolumeInfo, error) {
-	for _, e := range es.executors {
-		bvi, err := e.BlockVolumeCreate(host, blockVolume)
-		if err != NotSupportedError {
-			return bvi, err
-		}
-	}
-	return nil, NotSupportedError
-}
-
-func (es *ExecutorStack) BlockVolumeDestroy(host string, blockHostingVolumeName string, blockVolumeName string) error {
-	for _, e := range es.executors {
-		err := e.BlockVolumeDestroy(host, blockHostingVolumeName, blockVolumeName)
-		if err != NotSupportedError {
-			return err
-		}
-	}
-	return NotSupportedError
-}
-
-func (es *ExecutorStack) BlockVolumeInfo(host string, blockHostingVolumeName string, blockVolumeName string) (*executors.BlockVolumeInfo, error) {
-	for _, e := range es.executors {
-		bvi, err := e.BlockVolumeInfo(host, blockHostingVolumeName, blockVolumeName)
-		if err != NotSupportedError {
-			return bvi, err
-		}
-	}
-	return nil, NotSupportedError
-}
-
-func (es *ExecutorStack) BlockVolumeExpand(host string, blockHostingVolumeName string, blockVolumeName string, newSize int) error {
-	for _, e := range es.executors {
-		err := e.BlockVolumeExpand(host, blockHostingVolumeName, blockVolumeName, newSize)
-		if err != NotSupportedError {
-			return err
-		}
-	}
-	return NotSupportedError
-}
-
 func (es *ExecutorStack) VolumeClone(
 	host string, vsr *executors.VolumeCloneRequest) (*executors.Volume, error) {
 
@@ -283,18 +243,6 @@ func (es *ExecutorStack) SnapshotCloneVolume(
 		v, err := e.SnapshotCloneVolume(host, scr)
 		if err != NotSupportedError {
 			return v, err
-		}
-	}
-	return nil, NotSupportedError
-}
-
-func (es *ExecutorStack) SnapshotCloneBlockVolume(
-	host string, scr *executors.SnapshotCloneRequest) (*executors.BlockVolumeInfo, error) {
-
-	for _, e := range es.executors {
-		bvi, err := e.SnapshotCloneBlockVolume(host, scr)
-		if err != NotSupportedError {
-			return bvi, err
 		}
 	}
 	return nil, NotSupportedError
@@ -345,16 +293,6 @@ func (es *ExecutorStack) LVS(host string) (*executors.LVSCommandOutput, error) {
 func (es *ExecutorStack) GetBrickMountStatus(host string) (*executors.BricksMountStatus, error) {
 	for _, e := range es.executors {
 		v, err := e.GetBrickMountStatus(host)
-		if err != NotSupportedError {
-			return v, err
-		}
-	}
-	return nil, NotSupportedError
-}
-
-func (es *ExecutorStack) ListBlockVolumes(host string, blockhostingvolume string) ([]string, error) {
-	for _, e := range es.executors {
-		v, err := e.ListBlockVolumes(host, blockhostingvolume)
 		if err != NotSupportedError {
 			return v, err
 		}

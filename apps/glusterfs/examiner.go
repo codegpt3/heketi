@@ -39,7 +39,6 @@ type NodeData struct {
 	LVMVGInfo         *executors.VGSCommandOutput
 	LVMLVInfo         *executors.LVSCommandOutput
 	BricksMountStatus *executors.BricksMountStatus
-	BlockVolumeNames  []string
 }
 
 type ClusterData struct {
@@ -89,19 +88,6 @@ func (examiner Examiner) fetchClusterData(cluster ClusterEntry, heketidb Db) (cl
 		nodedata.BricksMountStatus, err = examiner.executor.GetBrickMountStatus(host)
 		if err != nil {
 			errorstrings = append(errorstrings, fmt.Sprintf("could not fetch brick mount status from node %v : %v", host, err))
-		}
-
-		// Block Volume Info
-		for _, blockHostingVolume := range heketidb.Volumes {
-			if blockHostingVolume.Info.Block {
-				names, err := examiner.executor.ListBlockVolumes(host, blockHostingVolume.Info.Name)
-				if err != nil {
-					errorstrings = append(errorstrings, fmt.Sprintf("could not fetch block volume list for block hosting volume %v : %v", blockHostingVolume.Info.Id, err))
-				}
-				for _, name := range names {
-					nodedata.BlockVolumeNames = append(nodedata.BlockVolumeNames, fmt.Sprintf("%v/%v", blockHostingVolume.Info.Name, name))
-				}
-			}
 		}
 
 		// Append whatever information we could gather, minimum is the node ID

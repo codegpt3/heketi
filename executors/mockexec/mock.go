@@ -18,37 +18,31 @@ import (
 
 type MockExecutor struct {
 	// These functions can be overwritten for testing
-	MockGlusterdCheck            func(host string) error
-	MockPeerProbe                func(exec_host, newnode string) error
-	MockPeerDetach               func(exec_host, newnode string) error
-	MockDeviceSetup              func(host, device, vgid string, destroy bool) (*executors.DeviceInfo, error)
-	MockDeviceTeardown           func(host string, dh *executors.DeviceVgHandle) error
-	MockGetDeviceInfo            func(host string, dh *executors.DeviceVgHandle) (*executors.DeviceInfo, error)
-	MockBrickCreate              func(host string, brick *executors.BrickRequest) (*executors.BrickInfo, error)
-	MockBrickDestroy             func(host string, brick *executors.BrickRequest) (bool, error)
-	MockVolumeCreate             func(host string, volume *executors.VolumeRequest) (*executors.Volume, error)
-	MockVolumeExpand             func(host string, volume *executors.VolumeRequest) (*executors.Volume, error)
-	MockVolumeDestroy            func(host string, volume string) error
-	MockVolumeDestroyCheck       func(host, volume string) error
-	MockVolumeReplaceBrick       func(host string, volume string, oldBrick *executors.BrickInfo, newBrick *executors.BrickInfo) error
-	MockVolumeInfo               func(host string, volume string) (*executors.Volume, error)
-	MockVolumesInfo              func(host string) (*executors.VolInfo, error)
-	MockVolumeClone              func(host string, volume *executors.VolumeCloneRequest) (*executors.Volume, error)
-	MockVolumeSnapshot           func(host string, volume *executors.VolumeSnapshotRequest) (*executors.Snapshot, error)
-	MockVolumeModify             func(host string, mod *executors.VolumeModifyRequest) error
-	MockSnapshotCloneVolume      func(host string, volume *executors.SnapshotCloneRequest) (*executors.Volume, error)
-	MockSnapshotCloneBlockVolume func(host string, volume *executors.SnapshotCloneRequest) (*executors.BlockVolumeInfo, error)
-	MockSnapshotDestroy          func(host string, snapshot string) error
-	MockHealInfo                 func(host string, volume string) (*executors.HealInfo, error)
-	MockBlockVolumeCreate        func(host string, blockVolume *executors.BlockVolumeRequest) (*executors.BlockVolumeInfo, error)
-	MockBlockVolumeDestroy       func(host string, blockHostingVolumeName string, blockVolumeName string) error
-	MockBlockVolumeInfo          func(host string, blockHostingVolumeName string, blockVolumeName string) (*executors.BlockVolumeInfo, error)
-	MockBlockVolumeExpand        func(host string, blockHostingVolumeName string, blockVolumeName string, newSize int) error
-	MockPVS                      func(host string) (*executors.PVSCommandOutput, error)
-	MockVGS                      func(host string) (*executors.VGSCommandOutput, error)
-	MockLVS                      func(host string) (*executors.LVSCommandOutput, error)
-	MockGetBrickMountStatus      func(host string) (*executors.BricksMountStatus, error)
-	MockListBlockVolumes         func(host string, blockhostingvolume string) ([]string, error)
+	MockGlusterdCheck       func(host string) error
+	MockPeerProbe           func(exec_host, newnode string) error
+	MockPeerDetach          func(exec_host, newnode string) error
+	MockDeviceSetup         func(host, device, vgid string, destroy bool) (*executors.DeviceInfo, error)
+	MockDeviceTeardown      func(host string, dh *executors.DeviceVgHandle) error
+	MockGetDeviceInfo       func(host string, dh *executors.DeviceVgHandle) (*executors.DeviceInfo, error)
+	MockBrickCreate         func(host string, brick *executors.BrickRequest) (*executors.BrickInfo, error)
+	MockBrickDestroy        func(host string, brick *executors.BrickRequest) (bool, error)
+	MockVolumeCreate        func(host string, volume *executors.VolumeRequest) (*executors.Volume, error)
+	MockVolumeExpand        func(host string, volume *executors.VolumeRequest) (*executors.Volume, error)
+	MockVolumeDestroy       func(host string, volume string) error
+	MockVolumeDestroyCheck  func(host, volume string) error
+	MockVolumeReplaceBrick  func(host string, volume string, oldBrick *executors.BrickInfo, newBrick *executors.BrickInfo) error
+	MockVolumeInfo          func(host string, volume string) (*executors.Volume, error)
+	MockVolumesInfo         func(host string) (*executors.VolInfo, error)
+	MockVolumeClone         func(host string, volume *executors.VolumeCloneRequest) (*executors.Volume, error)
+	MockVolumeSnapshot      func(host string, volume *executors.VolumeSnapshotRequest) (*executors.Snapshot, error)
+	MockVolumeModify        func(host string, mod *executors.VolumeModifyRequest) error
+	MockSnapshotCloneVolume func(host string, volume *executors.SnapshotCloneRequest) (*executors.Volume, error)
+	MockSnapshotDestroy     func(host string, snapshot string) error
+	MockHealInfo            func(host string, volume string) (*executors.HealInfo, error)
+	MockPVS                 func(host string) (*executors.PVSCommandOutput, error)
+	MockVGS                 func(host string) (*executors.VGSCommandOutput, error)
+	MockLVS                 func(host string) (*executors.LVSCommandOutput, error)
+	MockGetBrickMountStatus func(host string) (*executors.BricksMountStatus, error)
 
 	// default values
 	DeviceSizeGb func() uint64
@@ -197,50 +191,12 @@ func NewMockExecutor() (*MockExecutor, error) {
 		return vinfo, nil
 	}
 
-	m.MockSnapshotCloneBlockVolume = func(host string, scr *executors.SnapshotCloneRequest) (*executors.BlockVolumeInfo, error) {
-		bvi := &executors.BlockVolumeInfo{
-			Name: scr.Volume,
-			// TODO: fill more properties
-		}
-
-		return bvi, nil
-	}
-
 	m.MockSnapshotDestroy = func(host string, snapshot string) error {
 		return nil
 	}
 
 	m.MockHealInfo = func(host string, volume string) (*executors.HealInfo, error) {
 		return &executors.HealInfo{}, nil
-	}
-
-	m.MockBlockVolumeCreate = func(host string, blockVolume *executors.BlockVolumeRequest) (*executors.BlockVolumeInfo, error) {
-		var blockVolumeInfo executors.BlockVolumeInfo
-		blockVolumeInfo.BlockHosts = blockVolume.BlockHosts
-		blockVolumeInfo.GlusterNode = blockVolume.GlusterNode
-		blockVolumeInfo.GlusterVolumeName = blockVolume.GlusterVolumeName
-		blockVolumeInfo.Hacount = blockVolume.Hacount
-		blockVolumeInfo.Iqn = "fakeIQN"
-		if blockVolume.Auth {
-			blockVolumeInfo.Username = "heketi-user"
-			blockVolumeInfo.Password = "secret"
-		}
-		blockVolumeInfo.Name = blockVolume.Name
-		blockVolumeInfo.Size = blockVolume.Size
-
-		return &blockVolumeInfo, nil
-	}
-
-	m.MockBlockVolumeDestroy = func(host string, blockHostingVolumeName string, blockVolumeName string) error {
-		return nil
-	}
-
-	m.MockBlockVolumeInfo = func(host string, blockHostingVolumeName string, blockVolumeName string) (*executors.BlockVolumeInfo, error) {
-		return nil, nil
-	}
-
-	m.MockBlockVolumeExpand = func(host string, blockHostingVolumeName string, blockVolumeName string, newSize int) error {
-		return nil
 	}
 
 	m.MockPVS = func(host string) (*executors.PVSCommandOutput, error) {
@@ -257,10 +213,6 @@ func NewMockExecutor() (*MockExecutor, error) {
 
 	m.MockGetBrickMountStatus = func(host string) (*executors.BricksMountStatus, error) {
 		return &executors.BricksMountStatus{}, nil
-	}
-
-	m.MockListBlockVolumes = func(host string, blockhostingvolume string) ([]string, error) {
-		return []string{}, nil
 	}
 
 	m.MockVolumeModify = func(host string, mod *executors.VolumeModifyRequest) error {
@@ -361,32 +313,12 @@ func (m *MockExecutor) SnapshotCloneVolume(host string, scr *executors.SnapshotC
 	return m.MockSnapshotCloneVolume(host, scr)
 }
 
-func (m *MockExecutor) SnapshotCloneBlockVolume(host string, scr *executors.SnapshotCloneRequest) (*executors.BlockVolumeInfo, error) {
-	return m.MockSnapshotCloneBlockVolume(host, scr)
-}
-
 func (m *MockExecutor) SnapshotDestroy(host string, snapshot string) error {
 	return m.MockSnapshotDestroy(host, snapshot)
 }
 
 func (m *MockExecutor) HealInfo(host string, volume string) (*executors.HealInfo, error) {
 	return m.MockHealInfo(host, volume)
-}
-
-func (m *MockExecutor) BlockVolumeCreate(host string, blockVolume *executors.BlockVolumeRequest) (*executors.BlockVolumeInfo, error) {
-	return m.MockBlockVolumeCreate(host, blockVolume)
-}
-
-func (m *MockExecutor) BlockVolumeDestroy(host string, blockHostingVolumeName string, blockVolumeName string) error {
-	return m.MockBlockVolumeDestroy(host, blockHostingVolumeName, blockVolumeName)
-}
-
-func (m *MockExecutor) BlockVolumeExpand(host string, blockHostingVolumeName string, blockVolumeName string, newSize int) error {
-	return m.MockBlockVolumeExpand(host, blockHostingVolumeName, blockVolumeName, newSize)
-}
-
-func (m *MockExecutor) BlockVolumeInfo(host string, blockHostingVolumeName string, blockVolumeName string) (*executors.BlockVolumeInfo, error) {
-	return m.MockBlockVolumeInfo(host, blockHostingVolumeName, blockVolumeName)
 }
 
 func (m *MockExecutor) PVS(host string) (*executors.PVSCommandOutput, error) {
@@ -403,10 +335,6 @@ func (m *MockExecutor) LVS(host string) (*executors.LVSCommandOutput, error) {
 
 func (m *MockExecutor) GetBrickMountStatus(host string) (*executors.BricksMountStatus, error) {
 	return m.MockGetBrickMountStatus(host)
-}
-
-func (m *MockExecutor) ListBlockVolumes(host string, blockhostingvolume string) ([]string, error) {
-	return m.MockListBlockVolumes(host, blockhostingvolume)
 }
 
 func (m *MockExecutor) VolumeModify(host string, mod *executors.VolumeModifyRequest) error {
