@@ -135,8 +135,8 @@ func TestServerAuthConfig(t *testing.T) {
 		// start server with auth (default)
 		UpdateConfig(origConf, heketiServer.ConfPath, func(c *config.Config) {
 			c.JwtConfig = middleware.JwtAuthConfig{
-				Admin: middleware.Issuer{"snivlem"},
-				User:  middleware.Issuer{"neew"},
+				Admin: middleware.Issuer{PrivateKey: "snivlem"},
+				User:  middleware.Issuer{PrivateKey: "neew"},
 			}
 		})
 		heketiServer.DisableAuth = false

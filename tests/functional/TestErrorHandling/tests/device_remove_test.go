@@ -199,16 +199,10 @@ func TestDeviceRemoveOperation(t *testing.T) {
 		deviceToRemove := getDeviceToRemove(t)
 		defer enableAllDevices(t)
 
-		err = heketi.DeviceState(deviceToRemove, &api.StateRequest{
-			api.EntryStateOffline,
-			api.HealCheckEnable,
-		})
+		err = heketi.DeviceState(deviceToRemove, &api.StateRequest{State: api.EntryStateOffline, HealCheck: api.HealCheckEnable})
 		tests.Assert(t, err == nil, "expected err == nil, got:", err)
 
-		err = heketi.DeviceState(deviceToRemove, &api.StateRequest{
-			api.EntryStateFailed,
-			api.HealCheckEnable,
-		})
+		err = heketi.DeviceState(deviceToRemove, &api.StateRequest{State: api.EntryStateFailed, HealCheck: api.HealCheckEnable})
 		tests.Assert(t, err == nil, "expected err == nil, got:", err)
 
 		// there should not be any pending ops in the db
@@ -242,16 +236,10 @@ func TestDeviceRemoveOperation(t *testing.T) {
 		deviceToRemove := getDeviceToRemove(t)
 		defer enableAllDevices(t)
 
-		err = heketi.DeviceState(deviceToRemove, &api.StateRequest{
-			api.EntryStateOffline,
-			api.HealCheckEnable,
-		})
+		err = heketi.DeviceState(deviceToRemove, &api.StateRequest{State: api.EntryStateOffline, HealCheck: api.HealCheckEnable})
 		tests.Assert(t, err == nil, "expected err == nil, got:", err)
 
-		err = heketi.DeviceState(deviceToRemove, &api.StateRequest{
-			api.EntryStateFailed,
-			api.HealCheckEnable,
-		})
+		err = heketi.DeviceState(deviceToRemove, &api.StateRequest{State: api.EntryStateFailed, HealCheck: api.HealCheckEnable})
 		tests.Assert(t, err != nil, "expected err != nil, got:", err)
 
 		// there should not be any pending ops in the db
@@ -280,16 +268,10 @@ func TestDeviceRemoveOperation(t *testing.T) {
 		deviceToRemove := getDeviceToRemove(t)
 		defer enableAllDevices(t)
 
-		err = heketi.DeviceState(deviceToRemove, &api.StateRequest{
-			api.EntryStateOffline,
-			api.HealCheckEnable,
-		})
+		err = heketi.DeviceState(deviceToRemove, &api.StateRequest{State: api.EntryStateOffline, HealCheck: api.HealCheckEnable})
 		tests.Assert(t, err == nil, "expected err == nil, got:", err)
 
-		err = heketi.DeviceState(deviceToRemove, &api.StateRequest{
-			api.EntryStateFailed,
-			api.HealCheckEnable,
-		})
+		err = heketi.DeviceState(deviceToRemove, &api.StateRequest{State: api.EntryStateFailed, HealCheck: api.HealCheckEnable})
 		tests.Assert(t, err != nil, "expected err != nil, got:", err)
 
 		// there should be two pending ops in the db:
@@ -342,16 +324,10 @@ func TestDeviceRemoveOperation(t *testing.T) {
 		deviceToRemove := getDeviceToRemove(t)
 		defer enableAllDevices(t)
 
-		err = heketi.DeviceState(deviceToRemove, &api.StateRequest{
-			api.EntryStateOffline,
-			api.HealCheckEnable,
-		})
+		err = heketi.DeviceState(deviceToRemove, &api.StateRequest{State: api.EntryStateOffline, HealCheck: api.HealCheckEnable})
 		tests.Assert(t, err == nil, "expected err == nil, got:", err)
 
-		err = heketi.DeviceState(deviceToRemove, &api.StateRequest{
-			api.EntryStateFailed,
-			api.HealCheckEnable,
-		})
+		err = heketi.DeviceState(deviceToRemove, &api.StateRequest{State: api.EntryStateFailed, HealCheck: api.HealCheckEnable})
 		tests.Assert(t, err != nil, "expected err != nil, got:", err)
 
 		// remove our injected panic & restart the server
@@ -387,10 +363,7 @@ func TestDeviceRemoveOperation(t *testing.T) {
 
 		// now that the db is free of pending ops it's safe
 		// to try removing this device once again
-		err = heketi.DeviceState(deviceToRemove, &api.StateRequest{
-			api.EntryStateFailed,
-			api.HealCheckEnable,
-		})
+		err = heketi.DeviceState(deviceToRemove, &api.StateRequest{State: api.EntryStateFailed, HealCheck: api.HealCheckEnable})
 		tests.Assert(t, err == nil, "expected err == nil, got:", err)
 
 		// the device should now be empty after the 2nd remove
@@ -423,16 +396,10 @@ func TestDeviceRemoveOperation(t *testing.T) {
 
 		bCountBefore := getBrickCounts(t)
 
-		err = heketi.DeviceState(deviceToRemove, &api.StateRequest{
-			api.EntryStateOffline,
-			api.HealCheckEnable,
-		})
+		err = heketi.DeviceState(deviceToRemove, &api.StateRequest{State: api.EntryStateOffline, HealCheck: api.HealCheckEnable})
 		tests.Assert(t, err == nil, "expected err == nil, got:", err)
 
-		err = heketi.DeviceState(deviceToRemove, &api.StateRequest{
-			api.EntryStateFailed,
-			api.HealCheckEnable,
-		})
+		err = heketi.DeviceState(deviceToRemove, &api.StateRequest{State: api.EntryStateFailed, HealCheck: api.HealCheckEnable})
 		tests.Assert(t, err != nil, "expected err != nil, got:", err)
 
 		// there should not be any pending ops in the db
@@ -477,16 +444,10 @@ func TestDeviceRemoveOperation(t *testing.T) {
 
 		bCountBefore := getBrickCounts(t)
 
-		err = heketi.DeviceState(deviceToRemove, &api.StateRequest{
-			api.EntryStateOffline,
-			api.HealCheckEnable,
-		})
+		err = heketi.DeviceState(deviceToRemove, &api.StateRequest{State: api.EntryStateOffline, HealCheck: api.HealCheckEnable})
 		tests.Assert(t, err == nil, "expected err == nil, got:", err)
 
-		err = heketi.DeviceState(deviceToRemove, &api.StateRequest{
-			api.EntryStateFailed,
-			api.HealCheckEnable,
-		})
+		err = heketi.DeviceState(deviceToRemove, &api.StateRequest{State: api.EntryStateFailed, HealCheck: api.HealCheckEnable})
 		tests.Assert(t, err != nil, "expected err != nil, got:", err)
 
 		// there should not be any pending ops in the db
@@ -517,17 +478,11 @@ func enableAllDevices(t *testing.T) {
 			for _, d := range n.DevicesInfo {
 				switch d.State {
 				case api.EntryStateFailed:
-					err = heketi.DeviceState(d.Id, &api.StateRequest{
-						api.EntryStateOffline,
-						api.HealCheckEnable,
-					})
+					err = heketi.DeviceState(d.Id, &api.StateRequest{State: api.EntryStateOffline, HealCheck: api.HealCheckEnable})
 					tests.Assert(t, err == nil, "expected err == nil, got:", err)
 					fallthrough
 				case api.EntryStateOffline:
-					err = heketi.DeviceState(d.Id, &api.StateRequest{
-						api.EntryStateOnline,
-						api.HealCheckEnable,
-					})
+					err = heketi.DeviceState(d.Id, &api.StateRequest{State: api.EntryStateOnline, HealCheck: api.HealCheckEnable})
 					tests.Assert(t, err == nil, "expected err == nil, got:", err)
 				}
 			}

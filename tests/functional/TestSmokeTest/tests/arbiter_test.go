@@ -330,24 +330,24 @@ func testArbiterReplaceDataBrick(t *testing.T) {
 	}
 
 	err = heketi.DeviceState(
-		deviceId, &api.StateRequest{api.EntryStateOffline, api.HealCheckEnable})
+		deviceId, &api.StateRequest{State: api.EntryStateOffline, HealCheck: api.HealCheckEnable})
 	tests.Assert(t, err == nil, "expected err == nil, got:", err)
 
 	defer func() {
 		if err = heketi.DeviceState(
-			deviceId, &api.StateRequest{api.EntryStateOnline, api.HealCheckEnable}); err != nil {
+			deviceId, &api.StateRequest{State: api.EntryStateOnline, HealCheck: api.HealCheckEnable}); err != nil {
 			logger.Warning("Failed to return device %v to online state",
 				deviceId)
 		}
 	}()
 
 	err = heketi.DeviceState(
-		deviceId, &api.StateRequest{api.EntryStateFailed, api.HealCheckEnable})
+		deviceId, &api.StateRequest{State: api.EntryStateFailed, HealCheck: api.HealCheckEnable})
 	tests.Assert(t, err == nil, "expected err == nil, got:", err)
 
 	defer func() {
 		if err = heketi.DeviceState(
-			deviceId, &api.StateRequest{api.EntryStateOffline, api.HealCheckEnable}); err != nil {
+			deviceId, &api.StateRequest{State: api.EntryStateOffline, HealCheck: api.HealCheckEnable}); err != nil {
 			logger.Warning("Failed to return device %v to online state",
 				deviceId)
 		}
@@ -396,24 +396,24 @@ func testArbiterReplaceArbiterBrick(t *testing.T) {
 		"output:", o, "path:", path)
 
 	err = heketi.DeviceState(
-		deviceId, &api.StateRequest{api.EntryStateOffline, api.HealCheckEnable})
+		deviceId, &api.StateRequest{State: api.EntryStateOffline, HealCheck: api.HealCheckEnable})
 	tests.Assert(t, err == nil, "expected err == nil, got:", err)
 
 	defer func() {
 		if err = heketi.DeviceState(
-			deviceId, &api.StateRequest{api.EntryStateOnline, api.HealCheckEnable}); err != nil {
+			deviceId, &api.StateRequest{State: api.EntryStateOnline, HealCheck: api.HealCheckEnable}); err != nil {
 			logger.Warning("Failed to return device %v to online state",
 				deviceId)
 		}
 	}()
 
 	err = heketi.DeviceState(
-		deviceId, &api.StateRequest{api.EntryStateFailed, api.HealCheckEnable})
+		deviceId, &api.StateRequest{State: api.EntryStateFailed, HealCheck: api.HealCheckEnable})
 	tests.Assert(t, err == nil, "expected err == nil, got:", err)
 
 	defer func() {
 		if err = heketi.DeviceState(
-			deviceId, &api.StateRequest{api.EntryStateOffline, api.HealCheckEnable}); err != nil {
+			deviceId, &api.StateRequest{State: api.EntryStateOffline, HealCheck: api.HealCheckEnable}); err != nil {
 			logger.Warning("Failed to return device %v to online state",
 				deviceId)
 		}
