@@ -8,6 +8,7 @@ if [[ -z "${GOIMPORTSCHECK}" ]]; then
 fi
 
 ERROR=0
+GOPATH="$(go env GOPATH)"
 for pkg in $(go list ./... | grep -v '/vendor/'); do
 	dir="$GOPATH/src/$pkg"
 	FILES=$(goimports -l -e "$dir"/*.go)
